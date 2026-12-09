@@ -1,0 +1,54 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Cormorant+Garamond:wght@500;700&display=swap');
+  .stg { position:relative; border-radius:12px; overflow:hidden; padding:20px 24px 22px; color:#f1dfb0;
+         background:radial-gradient(ellipse at 55% 45%, #4a3616 0%, #24190a 55%, #0d0904 100%); font-family:'Cormorant Garamond', Georgia, serif; }
+  .stg .bg { position:absolute; inset:0; }
+  .stg > *:not(.bg) { position:relative; }
+  .cz { font-family:Cinzel, Georgia, serif; }
+  .bar { display:flex; justify-content:space-between; align-items:center; font-size:14px; letter-spacing:.06em; color:#b89a5a; }
+  .bar .live { color:#ff6b5a; } .bar .ok { color:#8fd18f; }
+  .grid { display:grid; grid-template-columns: 210px 1fr; gap:22px; margin-top:14px; }
+  .set { border-right:1px solid #8a6a2c66; padding-right:16px; }
+  .set div { font-family:Cinzel, Georgia, serif; font-size:14px; padding:7px 8px; border-radius:4px; color:#b89a5a; display:flex; justify-content:space-between; }
+  .set div.done { opacity:.4; text-decoration:line-through; }
+  .set div.now { background:linear-gradient(#f3d27a,#c9962f); color:#2a1c07; font-weight:800; }
+  .set small { font-family:'Cormorant Garamond'; font-size:12px; opacity:.8; }
+  .main { text-align:center; }
+  .title { font-family:Cinzel, Georgia, serif; font-weight:800; font-size:26px; color:#e9c46a; letter-spacing:.08em; }
+  .note { font-family:Cinzel, Georgia, serif; font-weight:800; font-size:110px; line-height:1; color:#f3d27a; text-shadow:0 0 34px #e9c46a66; margin:6px 0 2px; }
+  .cue { font-size:18px; color:#d9c38e; }
+  .cue b { font-family:Cinzel; letter-spacing:.08em; color:#f3d27a; }
+  .motif { display:inline-flex; gap:8px; margin-top:10px; }
+  .motif span { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-family:Cinzel; font-size:14px; border:1.5px solid #8a6a2c; color:#b89a5a; }
+  .motif span.hit { background:#e9c46a; color:#2a1c07; border-color:#f3d27a; box-shadow:0 0 14px #e9c46a99; }
+  .fired { margin-top:12px; display:inline-block; padding:6px 14px; border:1px solid #e9c46a; border-radius:999px; font-size:15px; color:#f3d27a; background:#e9c46a1a; }
+  .out { display:flex; gap:18px; justify-content:center; margin-top:14px; font-size:14px; color:#b89a5a; }
+</style>
+
+<h2>Stage mode (Temple bronze, full screen on the night)</h2>
+<p class="subtitle">Rough mockup. Left: your setlist. Centre: what you're playing now, big enough to read from a stand. Bottom: what's going out.</p>
+
+<div class="stg">
+  <svg class="bg" preserveAspectRatio="xMidYMid slice" viewBox="0 0 800 420"><g fill="none" stroke="#e9c46a" stroke-opacity=".10" stroke-width="1.5">
+    <circle cx="520" cy="200" r="90"/><circle cx="520" cy="200" r="140"/><circle cx="520" cy="200" r="190"/><circle cx="520" cy="200" r="240"/>
+    <path d="M520 -40 L520 440 M280 200 L800 200"/></g></svg>
+  <div class="bar"><span class="cz">OCARINA STAGE</span><span><span class="ok">● Ocarina</span> &nbsp; <span class="ok">● MIDI: IAC Bus 1</span> &nbsp; <span class="live">● LIVE</span></span></div>
+  <div class="grid">
+    <div class="set">
+      <div class="done">Zelda's Lullaby <small>ch 1</small></div>
+      <div class="done">Epona's Song <small>ch 1</small></div>
+      <div class="now">Song of Storms <small>ch 2</small></div>
+      <div>Saria's Song <small>ch 3</small></div>
+      <div>Song of Time <small>ch 1</small></div>
+      <div>Bolero of Fire <small>ch 4</small></div>
+    </div>
+    <div class="main">
+      <div class="title">SONG OF STORMS</div>
+      <div class="note">F</div>
+      <div class="cue">Low F &nbsp;·&nbsp; next: <b>High D</b></div>
+      <div class="motif"><span class="hit">D</span><span class="hit">F</span><span>D′</span><span>D</span><span>F</span><span>D′</span></div><br>
+      <div class="fired">⚡ Motif played → sent trigger to Ableton (Song of Storms)</div>
+    </div>
+  </div>
+  <div class="out"><span>Voice: Warm ocarina (layered) &nbsp;|&nbsp; MIDI ch 2, +12 &nbsp;|&nbsp; Next song: → arrow or foot pedal</span></div>
+</div>

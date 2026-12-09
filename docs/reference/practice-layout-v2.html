@@ -1,0 +1,110 @@
+<style>
+  .cards { display:flex !important; flex-direction:column; gap:18px; }
+  .card-image { height:auto !important; min-height:0 !important; display:block !important; aspect-ratio:auto !important; }
+  .card { width:100% !important; max-width:none !important; }
+  .oc { display:block; }
+  .oc .body { fill:#f4efe6; stroke:#3a3226; stroke-width:2; }
+  .oc .h { fill:#fff; stroke:#3a3226; stroke-width:1.6; }
+  .oc .h.cover { fill:#3a3226; }
+  .oc .h.need { fill:#f5b942; stroke:#b7791f; }
+  .oc .h.ok { fill:#38a169; stroke:#276749; }
+  .oc .h.extra { fill:#fff; stroke:#e53e3e; stroke-width:3; }
+  .row { display:flex; gap:6px; align-items:flex-end; flex-wrap:nowrap; overflow:hidden; }
+  .tab { text-align:center; font:600 11px system-ui; color:var(--text-secondary); opacity:.55; }
+  .tab.done { opacity:.35; }
+  .tab.now { opacity:1; color:var(--text-primary); }
+  .tab.now svg { outline:3px solid var(--accent); border-radius:10px; }
+  .lane { display:flex; gap:8px; font:700 15px system-ui; }
+  .lane span { padding:6px 9px; border-radius:8px; background:var(--bg-tertiary); color:var(--text-secondary); }
+  .lane span.done { opacity:.4; }
+  .lane span.now { background:var(--accent); color:#fff; transform:scale(1.25); }
+  .stage { display:flex; gap:18px; align-items:center; justify-content:center; margin-top:14px; }
+  .bignote { font:800 44px system-ui; color:var(--text-primary); text-align:center; line-height:1; }
+  .hint { font:13px system-ui; color:var(--text-secondary); text-align:center; margin-top:6px; }
+  .staff { position:relative; height:70px; margin:6px 0 4px; }
+  .staff i { position:absolute; left:0; right:0; height:1px; background:var(--text-secondary); }
+  .staff b { position:absolute; width:13px; height:10px; border-radius:50%; background:var(--text-secondary); transform:rotate(-20deg); opacity:.5; }
+  .staff b.now { background:var(--accent); opacity:1; box-shadow:0 0 0 5px rgba(10,132,255,.25); }
+  .staff b.done { opacity:.25; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font:13px system-ui; color:var(--text-secondary); margin-top:18px; }
+  .legend em { display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-2px; margin-right:5px; border:1.5px solid #3a3226; }
+</style>
+
+<h2>Practice screen: how should a song look while you learn it?</h2>
+<p class="subtitle">Same behaviour in all three: the song waits for you. Each layout shows <b>Ode to Joy</b> at the 5th note, with the player's left ring finger still lifted. Click the one that feels right (or tell me what to mix).</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px">
+      <div class="lane"><span class="done">E</span><span class="done">E</span><span class="done">F</span><span class="done">G</span><span class="now">G</span><span>F</span><span>E</span><span>D</span><span>C</span><span>C</span></div>
+      <div class="stage">
+        <div data-oc="G" data-state="need:lr" data-w="230"></div>
+        <div><div class="bignote">G</div><div class="hint">Cover the <b>left ring</b> pad</div></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>A · Note lane + one big ocarina</h3>
+      <p>Note names scroll past on top; one large diagram shows exactly which pads to cover now. Easiest for beginners, no music reading.</p></div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px">
+      <div class="row" id="tabrow"></div>
+      <div class="hint" style="margin-top:10px">Pads light up on the current diagram as you touch them</div>
+    </div>
+    <div class="card-body"><h3>B · Fingering tablature</h3>
+      <p>A row of small ocarina diagrams, one per note, like HORI's chart; the current one is outlined. You can read ahead by shape, which is how most ocarina tab books work.</p></div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding:16px">
+      <div class="staff" id="staff"></div>
+      <div class="stage" style="margin-top:4px">
+        <div data-oc="G" data-state="need:lr" data-w="170"></div>
+        <div><div class="bignote" style="font-size:34px">G</div><div class="hint">Cover the <b>left ring</b> pad</div></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C · Sheet music + fingering</h3>
+      <p>Real notation with a moving cursor, fingering diagram underneath. Teaches music reading too; a "hide notation" switch could turn it into A.</p></div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>What the diagram tells you (all layouts)</h3>
+  <div class="legend">
+    <span><em style="background:#3a3226"></em>cover this pad</span>
+    <span><em style="background:#38a169;border-color:#276749"></em>covered correctly</span>
+    <span><em style="background:#f5b942;border-color:#b7791f"></em>still needs covering</span>
+    <span><em style="background:#fff;border:3px solid #e53e3e"></em>lift this finger</span>
+  </div>
+  <p class="subtitle" style="margin-top:12px">When every pad is right, the note sounds as you press PLAY and the song moves on. No timer, no score: wrong notes just don't advance. A "listen" button plays the phrase in the ocarina voice first.</p>
+</div>
+
+<script>
+(function(){
+  const P = { li:[24,30,7], lm:[40,26,7], lr:[56,22,7], lp:[69,15,4.5], ls:[42,40,4.5],
+              ri:[80,44,6.5], rs:[72,52,4.5], rm:[92,38,6], rr:[104,33,6], rp:[116,28,6],
+              lt:[22,70,6], rt:[64,70,6] };
+  const ALL = Object.keys(P);
+  const but = (...o) => ALL.filter(p => !o.includes(p));
+  const F = { C: but('ls','rs'), D: but('ls','rs','rp'), E: but('ls','rs','rr','rp'),
+              F: ['li','lm','lr','lp','ri','lt','rt'], G: ['li','lm','lr','lp','lt','rt'] };
+  function svg(note, state, w) {
+    const cov = F[note]; const [kind, pad] = (state||'').split(':');
+    let s = `<svg class="oc" width="${w}" viewBox="0 0 140 82"><path class="body" d="M8 34 C8 12 40 6 70 8 C100 10 128 18 134 30 C128 40 100 52 70 58 C40 62 8 56 8 34Z"/>`;
+    s += `<path d="M30 56 L38 78 L54 78 L60 54" fill="none" stroke="#3a3226" stroke-width="2"/>`;
+    for (const k of ALL) { const [x,y,r] = P[k]; let c = cov.includes(k) ? (kind ? 'ok' : 'cover') : '';
+      if (kind==='need' && k===pad) c = 'need';
+      s += `<circle class="h ${c}" cx="${x}" cy="${y}" r="${r}"/>`; }
+    return s + '</svg>';
+  }
+  document.querySelectorAll('[data-oc]').forEach(d => d.innerHTML = svg(d.dataset.oc, d.dataset.state, +d.dataset.w));
+  const song = ['E','E','F','G','G','F','E','D','C','C'];
+  document.getElementById('tabrow').innerHTML = song.map((n,i) =>
+    `<div class="tab ${i<4?'done':i===4?'now':''}">${svg(n, i===4?'need:lr':'', i===4?92:64)}<div>${n}</div></div>`).join('');
+  const Y = { C:62, D:57, E:52, F:47, G:42 };
+  let st = ''; for (let i=0;i<5;i++) st += `<i style="top:${12+i*10}px"></i>`;
+  song.forEach((n,i) => st += `<b class="${i<4?'done':i===4?'now':''}" style="left:${20+i*30}px;top:${Y[n]-5}px"></b>`);
+  st += '<i style="top:62px;left:256px;width:52px;right:auto"></i>';
+  document.getElementById('staff').innerHTML = st;
+})();
+</script>
