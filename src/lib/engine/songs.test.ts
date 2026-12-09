@@ -38,6 +38,17 @@ describe('HORI_BOOK', () => {
 		}
 	});
 
+	it('fills a whole number of bars', () => {
+		// Exceptions (songs that start with a pickup) would be listed here with the reason. None so far.
+		const pickups = new Set<string>();
+		for (const s of HORI_BOOK) {
+			if (pickups.has(s.id)) continue;
+			const [num, den] = s.timeSignature;
+			const total = s.notes.reduce((t, x) => t + x.beats, 0);
+			expect(total % ((num * 4) / den), s.title).toBe(0);
+		}
+	});
+
 	it('has the PDF time signatures', () => {
 		expect(HORI_BOOK.map((s) => s.timeSignature.join('/'))).toEqual([
 			'3/4', '4/4', '3/4', '3/4', '3/4', '2/4', '3/4', '3/4', '3/4', '4/4', '4/4', '4/4'

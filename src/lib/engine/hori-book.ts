@@ -33,11 +33,10 @@ export const HORI_BOOK: readonly Song[] = [
 	song('minuet-of-forest', 'Minuet of Forest', [3, 4], [
 		n(D, 0.5), n(D2, 0.5), n(B, 2), n(A, 0.5), n(B, 0.5), n(A, 2)
 	]),
-	// The sheet shows this as one bar of four sixteenths, three eighths, a tied eighth pair and an
-	// eighth rest (4 beats in 3/4, no inner bar line). Transcribed as printed.
+	// Eight sixteenths, then a tied eighth pair (merged: 0.25 + 0.5) and an eighth rest: 3 beats.
 	song('bolero-of-fire', 'Bolero of Fire', [3, 4], [
 		n(F, 0.25), n(D, 0.25), n(F, 0.25), n(D, 0.25),
-		n(A, 0.5), n(F, 0.5), n(A, 0.5), n(F, 1), n(R, 0.5)
+		n(A, 0.25), n(F, 0.25), n(A, 0.25), n(F, 0.75), n(R, 0.5)
 	]),
 	song('serenade-of-water', 'Serenade of Water', [3, 4], [
 		n(D, 1), n(F, 1), n(A, 1), n(A, 1), n(B, 2)
