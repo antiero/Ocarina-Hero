@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { parseReport, createHidSource, type OcarinaFrame, type HidStatus } from './hid';
 
 function report(b30: number, b31: number, b32: number, len = 33): DataView {
@@ -52,6 +52,11 @@ class FakeHid extends EventTarget {
   }
   async getDevices() {
     return this.paired ? [this.device] : [];
+  }
+  replug() {
+    const e = new Event('connect');
+    Object.defineProperty(e, 'device', { value: this.device });
+    this.dispatchEvent(e);
   }
   unplug() {
     const e = new Event('disconnect');
@@ -134,5 +139,51 @@ describe('createHidSource', () => {
     off();
     hid.device.emit(report(1, 0, 0));
     expect(frames).toEqual([]);
+  });
+
+  it('resumes after unplug then replug (connect event) with one listener', async () => {
+    const hid = new FakeHid();
+    const src = createHidSource(asHid(hid));
+    const frames: OcarinaFrame[] = [];
+    src.onFrame((f) => frames.push(f));
+    await src.connect();
+    hid.unplug();
+    expect(src.status).toBe('disconnected');
+    frames.length = 0;
+    hid.replug();
+    await vi.waitFor(() => expect(src.status).toBe('connected'));
+    hid.device.emit(report(1, 0, 0), 7);
+    expect(frames).toEqual([{ mask: 1, play: true, t: 7 }]);
+  });
+
+  it('reconnect() works after an unplug', async () => {
+    const hid = new FakeHid();
+    hid.paired = true;
+    const src = createHidSource(asHid(hid));
+    await src.connect();
+    hid.unplug();
+    const frames: OcarinaFrame[] = [];
+    src.onFrame((f) => frames.push(f));
+    expect(await src.reconnect()).toBe(true);
+    expect(src.status).toBe('connected');
+    hid.device.emit(report(1, 0, 0));
+    expect(frames.length).toBe(1);
+  });
+
+  it('warns and stays disconnected when reopening after replug fails', async () => {
+    const hid = new FakeHid();
+    const src = createHidSource(asHid(hid));
+    await src.connect();
+    hid.unplug();
+    const err = new Error('busy');
+    hid.device.opened = false;
+    hid.device.open = async () => {
+      throw err;
+    };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    hid.replug();
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.any(String), err));
+    expect(src.status).toBe('disconnected');
+    warn.mockRestore();
   });
 });

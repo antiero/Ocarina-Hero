@@ -88,7 +88,7 @@ export function createHidSource(hid: HID | undefined = typeof navigator !== 'und
   // Unplugged and replugged: the device is already permitted, so pick it up without a picker.
   hid?.addEventListener('connect', (e) => {
     const dev = (e as HIDConnectionEvent).device;
-    if (dev.vendorId === VENDOR_ID && dev.productId === PRODUCT_ID) open(dev).catch(() => {});
+    if (dev.vendorId === VENDOR_ID && dev.productId === PRODUCT_ID) open(dev).catch((err) => console.warn('Could not reopen the ocarina after replug', err));
   });
 
   return source;
