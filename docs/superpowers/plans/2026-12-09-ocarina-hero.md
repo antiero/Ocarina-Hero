@@ -263,7 +263,7 @@
     enable(): Promise<void>;                         // navigator.requestMIDIAccess(); selects the remembered id, else the first output whose name contains 'IAC', else none
     send(e: NoteEvent): void;
     program(channel: number, program: number): void;
-    trigger(channel: number, note: number, now?: number): void;  // note-on vel 127, note-off 100 ms later (setTimeout ok: not sound)
+    trigger(channel: number, note: number): void;    // note-on vel 127 now; note-off via Web MIDI timestamp send(bytes, performance.now() + 100), no setTimeout (hidden tabs throttle timers)
     panic(): void;                                   // CC123 on all 16 channels
     onChange(cb: () => void): () => void;            // ports added/removed
   }
@@ -275,7 +275,8 @@
   - `send(on C4 ch1 vel 100)` gives `[0x90,60,100]`.
   - `send(off C4 ch2)` gives `[0x81,60,0]`.
   - `program(3, 5)` gives `[0xC2,5]`.
-  - `trigger(16, 61)` gives `[0x9F,61,127]`, then `[0x8F,61,0]` after 100 ms (fake timers).
+  - `trigger(16, 61)` gives `[0x9F,61,127]`, then `[0x8F,61,0]` sent with a timestamp argument equal to
+    `performance.now() + 100` (stub `performance.now`).
   - `panic()` sends 16 messages `[0xB0|c,123,0]`.
   - `select('b')` while `'a'` is selected sends the panic to `'a'` first.
   - A port removed while selected gives `status 'off'` and no throw on `send`.
@@ -305,6 +306,7 @@
     setEnabled(on: boolean): void;
     setVolume(v: number): void;                       // 0..1
     chime(kind: 'learned' | 'motif'): void;           // short sparkle used for "magic" moments
+    playAt(midi: number, whenSec: number, durSec: number, gain?: number): void; // scheduled on AudioContext time (now + whenSec); used by Listen and songbook hover
   }
   export function createVoice(ctx?: AudioContext): OcarinaVoice;
   ```
@@ -351,7 +353,8 @@
   // store.ts: versioned localStorage with safe fallback
   export function load<T>(key: string, fallback: T, guard: (x: unknown) => x is T): T;
   export function save<T>(key: string, value: T): void;
-  export const KEYS: { mySongs: 'oh.songs.v1'; progress: 'oh.progress.v1'; settings: 'oh.settings.v1'; setlist: 'oh.setlist.v1' };
+  export const KEYS: { mySongs: 'oh.songs.v1'; progress: 'oh.progress.v1'; settings: 'oh.settings.v1'; setlist: 'oh.setlist.v1'; stage: 'oh.stage.v1' };
+  // KEYS.stage: Record<songId, Partial<StageSettings>>, overrides for any song (book songs are constants)
   export function exportAll(): string;                              // JSON of mySongs+progress+settings+setlist
   export function importAll(json: string): true | string;
   ```
@@ -375,6 +378,9 @@
     - Requiem `62,65,62,69,65,62`
     - Nocturne `71,69,69,62,71,69,65`
     - Prelude `74,69,74,69,71,74`
+  - Built-in song ids, in order: `zeldas-lullaby, song-of-time, suns-song, song-of-storms, eponas-song,
+    sarias-song, minuet-of-forest, bolero-of-fire, serenade-of-water, requiem-of-spirit,
+    nocturne-of-shadow, prelude-of-light`.
   - Every built-in song uses only `{62,65,69,71,74}`, and each `primaryFingering` exists.
   - The time signatures match the PDF: Lullaby 3/4, Time 4/4, Sun 3/4, Storms 3/4, Epona 3/4,
     Saria 2/4, Minuet 3/4, Bolero 3/4, Serenade 3/4, Requiem 4/4, Nocturne 4/4, Prelude 4/4.
@@ -403,12 +409,13 @@
 - Produces:
   ```ts
   // settings.ts
-  export type Settings = { midiOut: string | null; channel: number; octave: -1|0|1|2; settleMs: number; legato: boolean;
+  export type Settings = { channel: number; octave: -1|0|1|2; settleMs: number; legato: boolean;
                            velocity: number; voice: VoiceId; voiceOn: boolean; volume: number; triggerChannel: number;
                            triggerScope: 'current' | 'any';
                            pedal: { kind: 'note' | 'cc'; number: number; channel: number } | null };
   export const DEFAULT_SETTINGS: Settings;   // channel 1, octave 0, settle 30, legato true, velocity 100, voice 'warm',
-                                             // voiceOn true, volume 0.8, triggerChannel 16, triggerScope 'current', pedal null, midiOut null
+                                             // voiceOn true, volume 0.8, triggerChannel 16, triggerScope 'current', pedal null
+                                             // (the MIDI output choice lives in midi.ts under 'oh.midi.out', not here)
   // session.svelte.ts (singleton, created once in +layout)
   export const session: {
     hid: HidStatus; midi: MidiOut['status'];
@@ -508,8 +515,8 @@
     glowing, as in the mockup.
   - **Centre:** a large `Ocarina` with `padStates`, and the big note name beside it. A hint line names
     the single pad that's off, for example "left ring", and only appears when exactly one pad is off.
-  - **Bottom:** icon buttons only: ♪ (Listen: plays the song in time through the voice, scheduled with
-    AudioContext time), ↺ (restart) and ← (songbook).
+  - **Bottom:** icon buttons only: ♪ (Listen: plays the song in time through `voice.playAt`, at the
+    song's `bpm`), ↺ (restart) and ← (songbook).
   - **Finishing:**
     - A clean finish calls `voice.chime('learned')`, shows a `Sparkle` burst on the ocarina, and calls
       `markLearned`.
@@ -632,8 +639,9 @@
 
 **Interfaces:**
 - Consumes: `session.setSongContext`, `session.onNote`, `midi.program`, `midi.trigger`, `MotifWatcher`,
-  `StageFollower`, `stageSettings`, `KEYS.setlist` (an ordered array of song ids; the default is all 12
-  book songs).
+  `StageFollower`, `stageSettings` merged with the `KEYS.stage` overrides (edited by
+  `SongStageSettings`), and `KEYS.setlist` (an ordered array of song ids; the default is all 12 book
+  songs).
 - **Behaviour:**
   - Entering stage mode requests full screen, and Escape exits.
   - **The current song:**
@@ -658,7 +666,8 @@
     show.
 
 - [ ] **Step 1: Write the failing e2e test** with the simulated ocarina:
-  1. With the setlist `[song-of-storms, sarias-song]` and Storms settings `{ channel: 2, program: 5 }`,
+  1. With the setlist `[song-of-storms, sarias-song]` and Storms overrides `{ channel: 2, program: 5 }` in
+     `KEYS.stage`,
      entering `/stage` records `[0xC1,5]`.
   2. Playing D F D′ D F D′ records note-ons on channel 2, then the trigger `[0x9F,63,127]`. Storms is
      book index 3, so the note is 60 + 3.
