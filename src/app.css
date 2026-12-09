@@ -1,0 +1,44 @@
+@import '@fontsource/cinzel/600.css';
+@import '@fontsource/cinzel/800.css';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/700.css';
+
+:root {
+	--bronze-0: #0d0904;
+	--bronze-1: #24190a;
+	--bronze-2: #4a3616;
+	--gold: #e9c46a;
+	--gold-bright: #f3d27a;
+	--gold-deep: #c9962f;
+	--parch: #f1dfb0;
+	--muted: #b89a5a;
+	--ocarina-blue: #1f4fd1;
+	--ok: #38a169;
+	--need: #f5b942;
+	--lift: #e53e3e;
+	--font-display: 'Cinzel';
+	--font-body: 'Cormorant Garamond';
+}
+
+html,
+body {
+	margin: 0;
+	min-height: 100%;
+}
+
+body {
+	font-family: var(--font-body), Georgia, serif;
+	font-weight: 500;
+	background: var(--bronze-0);
+	color: var(--parch);
+}
+
+h1,
+h2,
+h3,
+h4 {
+	font-family: var(--font-display), Georgia, serif;
+	font-weight: 800;
+	color: var(--gold);
+	text-shadow: 0 1px 0 #000;
+}

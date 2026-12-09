@@ -3,3 +3,10 @@ node_modules/
 .svelte-kit/
 build/
 .superpowers/
+.env
+.env.*
+!.env.example
+.output/
+test-results/
+playwright-report/
+vite.config.ts.timestamp-*
