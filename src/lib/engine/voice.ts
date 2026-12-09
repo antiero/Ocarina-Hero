@@ -205,7 +205,7 @@ function buildGraph(ctx: BaseAudioContext, preset: VoicePreset, level: number): 
   return { ctx, master, voiceBus, voiceDry, voiceWet, chimeBus, noise: noiseBuffer(ctx) };
 }
 
-export function createVoice(given?: BaseAudioContext): OcarinaVoice {
+export function createVoice(given?: BaseAudioContext, sampleUrl = SAMPLE_URL): OcarinaVoice {
   let ctx: BaseAudioContext | null = given ?? null;
   let graph: Graph | null = null;
   let preset: VoicePreset = VOICES.sample;
@@ -232,7 +232,7 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
 
   async function loadSample(c: BaseAudioContext): Promise<void> {
     try {
-      const res = await fetch(SAMPLE_URL);
+      const res = await fetch(sampleUrl);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const decoded = await c.decodeAudioData(await res.arrayBuffer());
       const prep = prepareSample(decoded.getChannelData(0), decoded.sampleRate);

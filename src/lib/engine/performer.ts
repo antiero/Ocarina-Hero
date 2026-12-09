@@ -1,4 +1,4 @@
-import { lookup, type Fingering } from './fingering';
+import { hasActivePad, lookup, type Fingering, type FingeringMode } from './fingering';
 import type { OcarinaFrame } from './hid';
 
 export type NoteEvent =
@@ -11,6 +11,8 @@ export type PerformerOptions = {
   velocity: number;
   channel: number;
   transpose: number;
+  tapToPlay?: boolean;
+  fingering?: FingeringMode;
 };
 
 type Sounding = { midi: number; channel: number; fingering: Fingering };
@@ -49,10 +51,11 @@ export class Performer {
   frame(f: OcarinaFrame): void {
     this.#lastT = f.t;
     this.#mask = f.mask;
-    const fingering = lookup(f.mask);
+    const fingering = lookup(f.mask, this.#opts.fingering);
     this.#held = fingering;
 
-    if (!f.play) {
+    const active = f.play || (Boolean(this.#opts.tapToPlay) && hasActivePad(f.mask, this.#opts.fingering));
+    if (!active) {
       this.stop(f.t);
       return;
     }

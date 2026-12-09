@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FINGERINGS, PADS, PAD_BITS, lookup, primaryFingering, noteName, padsFromMask, type PadId } from './fingering';
+import { FINGERINGS, PIANO_FINGERINGS, PADS, PAD_BITS, lookup, primaryFingering, noteName, padsFromMask, type PadId } from './fingering';
 
 const maskOf = (pads: PadId[]) => pads.reduce((m, p) => m | (1 << PAD_BITS[p]), 0);
 const byName = (name: string, midi: number) => FINGERINGS.find((f) => f.name === name && f.midi === midi)!;
@@ -40,5 +40,24 @@ describe('fingering table', () => {
   it('names notes', () => {
     expect(noteName(60)).toBe('C4');
     expect(noteName(58)).toBe('A#3');
+  });
+
+  it('supports piano 1-finger scale with small_left sharp modifier', () => {
+    expect(PIANO_FINGERINGS.length).toBe(19);
+    // Right hand 1-5 = D4, F4, A4, B4, D5 (the 5 Zelda book notes)
+    expect(lookup(maskOf(['right_thumb']), 'piano')?.midi).toBe(62);
+    expect(lookup(maskOf(['right_index']), 'piano')?.midi).toBe(65);
+    expect(lookup(maskOf(['right_middle']), 'piano')?.midi).toBe(69);
+    expect(lookup(maskOf(['right_ring']), 'piano')?.midi).toBe(71);
+    expect(lookup(maskOf(['right_pinky']), 'piano')?.midi).toBe(74);
+    expect(lookup(maskOf(['small_left', 'right_thumb']), 'piano')?.midi).toBe(63);
+    expect(primaryFingering(74, 'piano')?.pads).toEqual(new Set(['right_pinky']));
+  });
+
+  it('supports zelda 5-button mode and ignores left-hand grip pads', () => {
+    expect(lookup(maskOf(['right_thumb']), 'zelda')?.midi).toBe(62);
+    expect(lookup(maskOf(['left_index', 'left_thumb', 'right_thumb']), 'zelda')?.midi).toBe(62);
+    expect(lookup(maskOf(['right_pinky']), 'zelda')?.midi).toBe(74);
+    expect(primaryFingering(69, 'zelda')?.pads).toEqual(new Set(['right_middle']));
   });
 });

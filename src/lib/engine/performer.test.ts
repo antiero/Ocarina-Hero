@@ -156,4 +156,24 @@ describe('Performer', () => {
       expect(events[0], f.name).toMatchObject({ type: 'on', midi: f.midi });
     }
   });
+
+  it('sounds without PLAY when tapToPlay is enabled and stops when all pads are open', () => {
+    const { p, log } = setup({ tapToPlay: true });
+    p.frame({ mask: C, play: false, t: 0 });
+    expect(log()).toEqual(['on C4']);
+    p.frame({ mask: 0, play: false, t: 20 });
+    expect(log()).toEqual(['on C4', 'off C4']);
+    // HighF (mask 0) still sounds if PLAY is explicitly pressed
+    p.frame({ mask: 0, play: true, t: 40 });
+    expect(log()).toEqual(['on C4', 'off C4', 'on F5']);
+  });
+
+  it('stops cleanly in zelda + tapToPlay even while left-hand grip pads stay covered', () => {
+    const { p, log } = setup({ tapToPlay: true, fingering: 'zelda' });
+    const grip = maskOf(['left_index', 'left_thumb']);
+    p.frame({ mask: grip | maskOf(['right_thumb']), play: false, t: 0 });
+    expect(log()).toEqual(['on D4']);
+    p.frame({ mask: grip, play: false, t: 20 });
+    expect(log()).toEqual(['on D4', 'off D4']);
+  });
 });
