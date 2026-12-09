@@ -53,3 +53,11 @@ test('auto-reconnects, sends MIDI while visible and hidden, and sends note-off o
 	sent = await page.evaluate(() => window.__sim.sent);
 	expect(sent).toContainEqual([0x80, 62, 0]);
 });
+
+test('shows a calm browser recommendation when WebHID is unsupported', async ({ page }) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, 'hid', { value: undefined, configurable: true });
+	});
+	await page.goto('/');
+	await expect(page.getByRole('status')).toContainText('Chromium-based desktop browser');
+});

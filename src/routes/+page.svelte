@@ -24,7 +24,13 @@
 		<Ocarina size={360} states={padStates} />
 	</div>
 
-	{#if session.hid !== 'connected'}
+	{#if session.hid === 'unsupported'}
+		<p class="unsupported" role="status">
+			Please use a browser with WebHID + WebMIDI support.
+			e.g. Chrome, Edge, Opera, Brave
+		</p>
+		<a class="choice" href={resolve('/songbook')}>Songbook</a>
+	{:else if session.hid !== 'connected'}
 		<button type="button" class="connect-btn" onclick={() => session.connect()}>
 			Connect your ocarina
 		</button>
@@ -66,6 +72,16 @@
 
 	.hero-ocarina.playing {
 		filter: drop-shadow(0 0 24px rgba(91, 140, 255, 0.55));
+	}
+
+	.unsupported {
+		margin: 0;
+		max-width: 26rem;
+		text-align: center;
+		font-size: 1.15rem;
+		line-height: 1.5;
+		color: var(--parch);
+		opacity: 0.9;
 	}
 
 	.connect-btn,

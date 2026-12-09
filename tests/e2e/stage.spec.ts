@@ -89,6 +89,7 @@ test('stage mode sends program, fires once-trigger, stops note on switch, and hi
 	expect(sent).toContainEqual([0x81, 65, 0]);
 
 	// Narrow viewport hides [data-setlist]
+	await page.evaluate(() => (document.fullscreenElement ? document.exitFullscreen() : undefined));
 	await page.setViewportSize({ width: 600, height: 800 });
 	await expect(page.locator('[data-setlist]')).toBeHidden();
 });
