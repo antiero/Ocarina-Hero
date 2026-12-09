@@ -185,8 +185,11 @@ from the PDF into the song data format, including rhythm.
 - **Free play:** the prototype rebuilt in the new style. It shows a big live ocarina and the current
   note, with a voice picker and MIDI out.
 - **Sound:**
-  - Three voices, all synthesised with Web Audio:
-    - "Warm ocarina", the default: breathy, with a gentle vibrato that comes in after the note starts;
+  - Default voice (the owner's addition, 2026-12-09): **a sampled ocarina**, the OP-1 sampler patch
+    "ocarina" by gregonater from op1.fun (`static/samples/ocarina-c4.wav`, base pitch C4). It's played
+    pitch-shifted and looped while held, like the OP-1 sampler.
+  - Three more voices, synthesised with Web Audio:
+    - "Warm ocarina": breathy, with a gentle vibrato that comes in after the note starts;
     - "Glassy";
     - "Bass".
   - A soft stone-hall reverb.

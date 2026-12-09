@@ -1,0 +1,35 @@
+{
+  "pads": {
+    "left_index": 8,
+    "left_middle": 9,
+    "left_ring": 10,
+    "left_pinky": 11,
+    "right_index": 5,
+    "right_middle": 1,
+    "right_ring": 2,
+    "right_pinky": 3,
+    "left_thumb": 7,
+    "right_thumb": 4,
+    "small_left": 6,
+    "small_right": 0
+  },
+  "webhid": {
+    "report_id": 1,
+    "pad_bytes": [
+      30,
+      31
+    ],
+    "play": {
+      "byte": 32,
+      "mask": 4,
+      "active_low": true
+    }
+  },
+  "hidapi_offsets_include_report_id": {
+    "pad_bytes": [
+      31,
+      32
+    ],
+    "play_byte": 33
+  }
+}

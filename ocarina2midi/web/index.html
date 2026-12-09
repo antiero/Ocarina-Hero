@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ocarina MIDI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0f1420; --panel: #182033; --text: #e8ecf4; --muted: #8b95a9;
+    --body: #2a4f9e; --body-edge: #1b3672; --pad: #2b2f38; --pad-edge: #9aa3b5;
+    --target: #ffb020; --mapped: #3ccf91; --live: #ffffff; --warn: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #34405c;
+           background: #222c44; color: var(--text); cursor: pointer; }
+  button.primary { background: #3d6ef5; border-color: #3d6ef5; }
+  button:disabled { opacity: .4; cursor: default; }
+  .status { color: var(--muted); }
+  .status.ok { color: var(--mapped); }
+  .prompt { background: var(--panel); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px;
+            display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .prompt .big { font-size: 20px; font-weight: 600; }
+  .prompt .hint { color: var(--muted); margin-top: 2px; }
+  .prompt .msg { min-height: 1.4em; margin-top: 6px; }
+  .msg.warn { color: var(--warn); } .msg.ok { color: var(--mapped); }
+  .views { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .view { background: var(--panel); border-radius: 12px; padding: 10px 12px 4px; }
+  .view h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 2px 4px 4px; }
+  svg { width: 100%; height: auto; display: block; }
+  .pad { fill: var(--pad); stroke: var(--pad-edge); stroke-width: 2; transition: fill .08s; }
+  .pad.mapped { stroke: var(--mapped); stroke-width: 3; }
+  .pad.live { fill: var(--live); }
+  .pad.target { stroke: var(--target); stroke-width: 4; }
+  .ring { fill: none; stroke: var(--target); stroke-width: 3; opacity: 0; }
+  .ring.on { animation: pulse 1.2s ease-out infinite; }
+  @keyframes pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
+  .ring { transform-box: fill-box; transform-origin: center; }
+  .callout { fill: var(--target); font-weight: 700; font-size: 17px; opacity: 0; }
+  .callout.on { opacity: 1; }
+  .padlabel { fill: var(--muted); font-size: 11px; text-anchor: middle; pointer-events: none; }
+  .bitlabel { fill: #0f1420; font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .play { fill: #3a4258; stroke: var(--pad-edge); stroke-width: 2; }
+  .play.live { fill: var(--live); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .card { background: var(--panel); border-radius: 12px; padding: 12px 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .bits { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bit { width: 34px; height: 34px; border-radius: 6px; background: #222c44; display: grid; place-items: center;
+         font-size: 12px; color: var(--muted); border: 1px solid #34405c; }
+  .bit.on { background: var(--live); color: #0f1420; font-weight: 700; }
+  .bit.used { border-color: var(--mapped); }
+  pre { margin: 0; font-size: 12px; color: #c8d0e0; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+  ol.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; columns: 2; }
+  ol.steps li.done { color: var(--mapped); }
+  ol.steps li.cur { color: var(--target); font-weight: 600; }
+  .midi { margin-bottom: 16px; }
+  .midirow { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+  .note { min-width: 190px; }
+  #notebig { font-size: 40px; font-weight: 700; line-height: 1.1; color: var(--target); }
+  #notebig.on { color: var(--mapped); }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; flex: 1; }
+  .controls label { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; }
+  select { font: inherit; font-size: 13px; background: #222c44; color: var(--text); border: 1px solid #34405c; border-radius: 6px; padding: 4px 6px; }
+  .monitor { margin-top: 10px; font: 12px ui-monospace, Menlo, monospace; color: var(--muted); min-height: 1.4em; white-space: pre; overflow: hidden; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ocarina MIDI</h1>
+  <p class="sub">Plays the HORI Electric Ocarina as a MIDI controller over USB. Use Chrome with the ocarina plugged in normally (not holding PLAY).</p>
+
+  <div class="bar">
+    <button id="connect" class="primary">Connect ocarina</button>
+    <span id="conn" class="status">Not connected</span>
+  </div>
+
+  <div class="card midi" id="midicard">
+    <h3>MIDI output</h3>
+    <div class="midirow">
+      <div class="note"><div id="notebig">–</div><div id="notesub" class="status">Hold PLAY to play</div></div>
+      <div class="controls">
+        <label>Output <select id="midiout"><option value="">(enable MIDI first)</option></select></label>
+        <button id="midienable">Enable MIDI</button>
+        <label>Channel <select id="midich"></select></label>
+        <label>Octave <select id="octave">
+          <option value="-1">Low C = C3</option><option value="0" selected>Low C = C4 (as written)</option>
+          <option value="1">Low C = C5 (ocarina pitch)</option><option value="2">Low C = C6</option></select></label>
+        <label>Velocity <input id="vel" type="range" min="1" max="127" value="100"><span id="velv">100</span></label>
+        <label title="How long a new fingering must stay still before the note changes. Filters the in-between shapes as fingers move.">Settle <input id="settle" type="range" min="0" max="80" value="30"><span id="settlev">30 ms</span></label>
+        <label><input id="legato" type="checkbox" checked> Legato (new note before old note-off)</label>
+        <button id="panic">All notes off</button>
+      </div>
+    </div>
+    <div class="monitor" id="monitor"></div>
+  </div>
+
+  <div class="prompt">
+    <div>
+      <div class="big" id="instr">Click “Connect ocarina” to begin.</div>
+      <div class="hint" id="hint">&nbsp;</div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="bar" style="margin:0">
+      <button id="back" disabled>Back</button>
+      <button id="skip" disabled>Skip</button>
+      <button id="restart" disabled>Restart</button>
+    </div>
+  </div>
+
+  <div class="views">
+    <div class="view">
+      <h2>Top view: finger pads</h2>
+      <svg id="top" viewBox="0 0 720 470" aria-label="Top view of the ocarina">
+        <polygon points="178,340 338,340 284,560 230,560" fill="var(--body)" stroke="var(--body-edge)" stroke-width="3"/>
+        <polygon points="186,350 330,350 300,450 216,450" fill="#5c5f66" stroke="#3b3e44" stroke-width="2"/>
+        <path d="M 80,270 C 80,165 250,128 420,148 C 545,163 640,210 676,246 C 642,290 545,334 420,360 C 250,398 80,378 80,270 Z"
+              fill="var(--body)" stroke="var(--body-edge)" stroke-width="3"/>
+        <text x="257" y="590" text-anchor="middle" fill="var(--muted)" font-size="12">mouthpiece (PLAY)</text>
+        <text x="676" y="276" text-anchor="end" fill="var(--muted)" font-size="12">tail</text>
+        <g id="top-pads"></g>
+      </svg>
+    </div>
+    <div class="view">
+      <h2>Underside: thumb pads (turn the ocarina over, mouthpiece pointing up)</h2>
+      <svg id="bottom" viewBox="0 0 720 300" aria-label="Underside of the ocarina">
+        <polygon points="300,150 420,150 382,20 338,20" fill="var(--body)" stroke="var(--body-edge)" stroke-width="3"/>
+        <circle id="play-btn" class="play" cx="360" cy="30" r="14"/>
+        <text x="392" y="34" fill="var(--muted)" font-size="12">PLAY</text>
+        <path d="M 60,190 C 60,130 220,118 360,124 C 520,130 650,160 676,196 C 650,236 520,262 360,266 C 220,270 60,254 60,190 Z"
+              fill="var(--body)" stroke="var(--body-edge)" stroke-width="3"/>
+        <g fill="#16264f">
+          <circle cx="210" cy="176" r="4"/><circle cx="226" cy="176" r="4"/><circle cx="242" cy="176" r="4"/>
+          <circle cx="202" cy="192" r="4"/><circle cx="218" cy="192" r="4"/><circle cx="234" cy="192" r="4"/><circle cx="250" cy="192" r="4"/>
+          <circle cx="210" cy="208" r="4"/><circle cx="226" cy="208" r="4"/><circle cx="242" cy="208" r="4"/>
+        </g>
+        <text x="226" y="236" text-anchor="middle" fill="var(--muted)" font-size="11">speaker</text>
+        <rect x="430" y="170" width="170" height="70" rx="10" fill="none" stroke="#1b3672" stroke-width="2"/>
+        <text x="515" y="210" text-anchor="middle" fill="var(--muted)" font-size="11">battery cover</text>
+        <g id="bottom-pads"></g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <h3>Live data bits</h3>
+      <div class="bits" id="bits"></div>
+      <div style="margin-top:10px" class="status" id="playtxt">PLAY: up</div>
+    </div>
+    <div class="card">
+      <h3>Steps</h3>
+      <ol class="steps" id="steps"></ol>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3>Result</h3>
+    <pre id="result">Nothing mapped yet.</pre>
+    <div class="bar" style="margin:10px 0 0">
+      <button id="download" disabled>Download pad_map.json</button>
+      <button id="copy" disabled>Copy JSON</button>
+    </div>
+  </div>
+</main>
+
+<script>
+// WebHID input report 1 (report ID stripped): pad bits in bytes 30-31, PLAY in byte 32 bit 2 (0 = pressed).
+const VID = 0x0f0d, PID = 0x0303;
+const PAD_LO = 30, PAD_HI = 31, PLAY_BYTE = 32, PLAY_MASK = 0x04;
+const STABLE_MS = 600, CLEAR_MS = 300;
+
+const PADS = [
+  { id: 'left_index',   name: 'Left index finger',  hint: 'Big pad nearest the mouthpiece', view: 'top', x: 185, y: 255, r: 30 },
+  { id: 'left_middle',  name: 'Left middle finger', hint: 'Second big pad',                 view: 'top', x: 270, y: 228, r: 28 },
+  { id: 'left_ring',    name: 'Left ring finger',   hint: 'Third big pad',                  view: 'top', x: 345, y: 207, r: 27 },
+  { id: 'left_pinky',   name: 'Left pinky',         hint: 'Small pad, top edge',            view: 'top', x: 398, y: 180, r: 17 },
+  { id: 'right_index',  name: 'Right index finger', hint: 'Lower row, nearest the middle',  view: 'top', x: 418, y: 343, r: 22 },
+  { id: 'right_middle', name: 'Right middle finger',hint: 'Lower row, second',              view: 'top', x: 475, y: 310, r: 19 },
+  { id: 'right_ring',   name: 'Right ring finger',  hint: 'Lower row, third',               view: 'top', x: 540, y: 272, r: 22 },
+  { id: 'right_pinky',  name: 'Right pinky',        hint: 'Pad nearest the tail',           view: 'top', x: 598, y: 256, r: 20 },
+  { id: 'left_thumb',   name: 'Left thumb',         hint: 'Underside, left of the speaker', view: 'bottom', x: 112, y: 190, r: 22 },
+  { id: 'right_thumb',  name: 'Right thumb',        hint: 'Underside, right of the speaker',view: 'bottom', x: 350, y: 196, r: 24 },
+  { id: 'small_left',   name: 'Small hole (left)',  hint: 'Tiny hole under the left middle pad. Skip if nothing lights up.',  view: 'top', x: 277, y: 274, r: 12, optional: true },
+  { id: 'small_right',  name: 'Small hole (right)', hint: 'Tiny hole between the hands. Skip if nothing lights up.',          view: 'top', x: 445, y: 276, r: 12, optional: true },
+];
+const STEPS = [...PADS.map(p => ({ kind: 'pad', pad: p })), { kind: 'play' }, { kind: 'all' }, { kind: 'done' }];
+
+let device = null, mask = 0, play = false, lastMask = -1, since = 0;
+let map = {}, step = 0, phase = 'idle', playSeen = false, msgTimer = 0;
+const $ = id => document.getElementById(id);
+const bitsOf = m => [...Array(16).keys()].filter(i => (m >> i) & 1);
+
+// ---------- drawing ----------
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+for (const p of PADS) {
+  const g = $(p.view + '-pads');
+  p.ring = el('circle', { cx: p.x, cy: p.y, r: p.r, class: 'ring' }, g);
+  p.el = el('circle', { cx: p.x, cy: p.y, r: p.r, class: 'pad' }, g);
+  p.bitEl = el('text', { x: p.x, y: p.y, class: 'bitlabel' }, g);
+  const above = p.view === 'top' && p.y > 300 ? p.y + p.r + 16 : p.y - p.r - 8;
+  p.callout = el('text', { x: p.x, y: above, 'text-anchor': 'middle', class: 'callout' }, g);
+  p.callout.textContent = 'touch here';
+  p.el.appendChild(document.createElementNS(NS, 'title')).textContent = p.name;
+}
+for (let i = 0; i < 16; i++) { const d = document.createElement('div'); d.className = 'bit'; d.textContent = i; d.id = 'bit' + i; $('bits').appendChild(d); }
+STEPS.forEach((s, i) => { const li = document.createElement('li'); li.id = 'step' + i;
+  li.textContent = s.kind === 'pad' ? s.pad.name : s.kind === 'play' ? 'Press PLAY' : s.kind === 'all' ? 'Cover all pads' : 'Save'; $('steps').appendChild(li); });
+
+function render() {
+  const s = STEPS[step];
+  for (const p of PADS) {
+    const bit = map[p.id];
+    const isTarget = phase !== 'idle' && s.kind === 'pad' && s.pad === p;
+    p.el.classList.toggle('mapped', bit !== undefined);
+    p.el.classList.toggle('target', isTarget);
+    p.el.classList.toggle('live', bit !== undefined && ((mask >> bit) & 1) === 1);
+    p.ring.classList.toggle('on', isTarget);
+    p.callout.classList.toggle('on', isTarget);
+    p.bitEl.textContent = bit !== undefined && ((mask >> bit) & 1) ? bit : '';
+  }
+  const used = new Set(Object.values(map));
+  for (let i = 0; i < 16; i++) { const b = $('bit' + i); b.classList.toggle('on', ((mask >> i) & 1) === 1); b.classList.toggle('used', used.has(i)); }
+  $('play-btn').classList.toggle('live', play);
+  $('playtxt').textContent = 'PLAY: ' + (play ? 'pressed' : 'up');
+  STEPS.forEach((_, i) => { const li = $('step' + i); li.className = i < step ? 'done' : (i === step && phase !== 'idle' ? 'cur' : ''); });
+  $('back').disabled = phase === 'idle' || step === 0;
+  $('skip').disabled = phase === 'idle' || s.kind === 'done';
+  $('restart').disabled = phase === 'idle';
+}
+
+function setPrompt() {
+  const s = STEPS[step];
+  if (phase === 'idle') return;
+  if (s.kind === 'pad') {
+    $('instr').textContent = (phase === 'release' ? 'Let go, then: ' : 'Touch and hold: ') + s.pad.name;
+    $('hint').textContent = s.pad.hint + ' (the pulsing orange pad). Use one fingertip and touch nothing else.';
+  } else if (s.kind === 'play') {
+    $('instr').textContent = 'Press and release PLAY'; $('hint').textContent = 'The PLAY button is the tip of the mouthpiece.';
+  } else if (s.kind === 'all') {
+    $('instr').textContent = 'Cover all the pads at once and hold'; $('hint').textContent = 'Every mapped pad should light up white.';
+  } else {
+    $('instr').textContent = 'Done. Download the map below.'; $('hint').textContent = 'Touch pads any time to check them: they light up white.';
+  }
+  render();
+}
+function say(text, kind = '') { $('msg').textContent = text; $('msg').className = 'msg ' + kind; clearTimeout(msgTimer);
+  if (text) msgTimer = setTimeout(() => { $('msg').textContent = ''; }, 3500); }
+
+function showResult() {
+  const out = { pads: map, webhid: { report_id: 1, pad_bytes: [PAD_LO, PAD_HI], play: { byte: PLAY_BYTE, mask: PLAY_MASK, active_low: true } },
+                hidapi_offsets_include_report_id: { pad_bytes: [PAD_LO + 1, PAD_HI + 1], play_byte: PLAY_BYTE + 1 } };
+  const json = JSON.stringify(out, null, 2);
+  $('result').textContent = json;
+  const any = Object.keys(map).length > 0;
+  $('download').disabled = !any; $('copy').disabled = !any;
+  localStorage.setItem('ocarina_pad_map', json);
+  return json;
+}
+
+// ---------- mapping state machine ----------
+function advance() { step = Math.min(step + 1, STEPS.length - 1); phase = STEPS[step].kind === 'done' ? 'done' : 'touch'; playSeen = false; setPrompt(); showResult(); render(); }
+
+// Runs on every input report (the ocarina streams ~100/s), so timing does not
+// depend on the page being visible.
+function tick(now = performance.now()) {
+  if (mask !== lastMask) { lastMask = mask; since = now; }
+  const held = now - since;
+  const s = STEPS[step];
+  if (s.kind === 'pad') {
+    if (phase === 'touch' && mask && held >= STABLE_MS) {
+      const bits = bitsOf(mask), used = new Set(Object.values(map));
+      const fresh = bits.filter(b => !used.has(b));
+      if (bits.length === 1 && fresh.length === 1) {
+        map[s.pad.id] = fresh[0]; say(`${s.pad.name} = bit ${fresh[0]}`, 'ok'); phase = 'release'; setPrompt(); showResult();
+      } else if (bits.length === 1 && fresh.length === 0) {
+        const owner = Object.keys(map).find(k => map[k] === bits[0]);
+        say(`That pad is already mapped (${PADS.find(p => p.id === owner).name}). Touch the orange one.`, 'warn'); phase = 'retry';
+      } else {
+        say(`More than one pad detected (bits ${bits.join(', ')}). Let go and touch only the orange pad.`, 'warn'); phase = 'retry';
+      }
+    } else if ((phase === 'release' || phase === 'retry') && mask === 0 && held >= CLEAR_MS) {
+      if (phase === 'release') advance(); else { phase = 'touch'; setPrompt(); }
+    }
+  } else if (s.kind === 'play') {
+    if (play) playSeen = true;
+    else if (playSeen) { say('PLAY works', 'ok'); advance(); }
+  } else if (s.kind === 'all') {
+    const need = Object.values(map);
+    if (need.length && need.every(b => (mask >> b) & 1) && held >= STABLE_MS) { say('All mapped pads register together', 'ok'); advance(); }
+  }
+}
+function frame() { render(); requestAnimationFrame(frame); }
+
+// ---------- fingering chart (HORI NSX-261 fingering chart, firmware 0.77) ----------
+// Pitches are as written on HORI's chart (Low C = C4 = MIDI 60). Pads listed are COVERED.
+const SHORT = { li: 'left_index', lm: 'left_middle', lr: 'left_ring', lp: 'left_pinky', ls: 'small_left', rs: 'small_right',
+                ri: 'right_index', rm: 'right_middle', rr: 'right_ring', rp: 'right_pinky', lt: 'left_thumb', rt: 'right_thumb' };
+const ALL = Object.keys(SHORT);
+const allBut = (...open) => ALL.filter(p => !open.includes(p)).join(' ');
+const FINGERINGS = [
+  ['LowA', 57, allBut()],
+  ['LowA#', 58, allBut('rs')],
+  ['LowB', 59, allBut('ls')],
+  ['LowC', 60, allBut('ls', 'rs')],
+  ['LowC#', 61, allBut('ls', 'rp')],
+  ['LowD', 62, allBut('ls', 'rs', 'rp')],
+  ['LowD#', 63, allBut('ls', 'rr', 'rp'), 'new in 0.77'],
+  ['LowD#', 63, allBut('ls', 'rs', 'rr'), 'alt'],
+  ['LowE', 64, allBut('ls', 'rs', 'rr', 'rp')],
+  ['LowF', 65, 'li lm lr lp ri lt rt'],
+  ['LowF#', 66, 'li lm lr lp rr lt rt'],
+  ['LowG', 67, 'li lm lr lp lt rt'],
+  ['LowG#', 68, 'li lm lp rr lt rt'],
+  ['HighA', 69, 'li lm lp lt rt'],
+  ['HighA#', 70, 'li lp rr lt rt'],
+  ['HighB', 71, 'li lp lt rt'],
+  ['HighC', 72, 'lp lt rt'],
+  ['HighC#', 73, 'lp rr rt'],
+  ['HighD', 74, 'lp rt'],
+  ['HighD#', 75, 'lp rr', 'new in 0.77'],
+  ['HighD#', 75, 'rr rt', 'alt'],
+  ['HighD#', 75, 'rt', 'alt'],
+  ['HighE', 76, 'lp'],
+  ['HighF', 77, ''],
+  ['HighF#', 78, 'rp', 'soprano'],
+  ['HighG', 79, 'rm rr rp', 'soprano'],
+  ['HighG#', 80, 'ri rm rr', 'soprano'],
+  ['High2A', 81, 'rm rr', 'soprano'],
+];
+const fkey = ids => ALL.map(s => ids.includes(SHORT[s]) ? '1' : '0').join('');
+const TABLE = new Map();
+for (const [name, midi, pads, tag] of FINGERINGS) {
+  const k = fkey(pads.split(' ').filter(Boolean).map(s => SHORT[s]));
+  if (TABLE.has(k)) console.warn('duplicate fingering', name, TABLE.get(k).name);
+  TABLE.set(k, { name, midi, tag: tag || '' });
+}
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const noteName = n => NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
+const mapComplete = () => ALL.every(s => map[SHORT[s]] !== undefined);
+
+// ---------- MIDI engine ----------
+let midiAccess = null, midiOut = null, sounding = null, soundingEntry = null, pendKey = null, pendSince = 0;
+const monitorLines = [];
+const cfg = () => ({ ch: +$('midich').value || 0, oct: +$('octave').value, vel: +$('vel').value,
+                     settle: +$('settle').value, legato: $('legato').checked });
+function sendMidi(bytes, text) {
+  if (midiOut) { try { midiOut.send(bytes); } catch (e) { say('MIDI send failed: ' + e.message, 'warn'); } }
+  monitorLines.push(text); if (monitorLines.length > 6) monitorLines.shift();
+  $('monitor').textContent = monitorLines.join('\n');
+}
+const noteOn = n => sendMidi([0x90 | cfg().ch, n, cfg().vel], `note on  ${noteName(n).padEnd(4)} ${n} vel ${cfg().vel}`);
+const noteOff = n => sendMidi([0x80 | cfg().ch, n, 0], `note off ${noteName(n).padEnd(4)} ${n}`);
+function startNote(entry) {
+  const n = Math.max(0, Math.min(127, entry.midi + 12 * cfg().oct));
+  if (sounding !== null && sounding !== n && cfg().legato) { noteOn(n); noteOff(sounding); }
+  else { if (sounding !== null) noteOff(sounding); noteOn(n); }
+  sounding = n; soundingEntry = entry; pendKey = null; showNote();
+}
+function stopNote() { if (sounding !== null) noteOff(sounding); sounding = null; soundingEntry = null; pendKey = null; showNote(); }
+function showNote(extra) {
+  const big = $('notebig');
+  if (sounding === null) { big.textContent = '–'; big.className = ''; }
+  else { big.textContent = noteName(sounding); big.className = 'on'; }
+  $('notesub').textContent = extra || (soundingEntry ? `${soundingEntry.name}${soundingEntry.tag ? ' (' + soundingEntry.tag + ')' : ''} · MIDI ${sounding}` : 'Hold PLAY to play');
+}
+function engine(now) {
+  if (!mapComplete() || phase !== 'done') return;
+  if (!play) { if (sounding !== null) stopNote(); return; }
+  const down = Object.keys(map).filter(id => (mask >> map[id]) & 1);
+  const key = fkey(down);
+  const entry = TABLE.get(key);
+  if (!entry) { showNote(sounding === null ? 'Unknown fingering: no note' : 'Unknown fingering: holding note'); pendKey = null; return; }
+  const n = entry.midi + 12 * cfg().oct;
+  if (sounding === null) { startNote(entry); return; }
+  if (n === sounding) { pendKey = null; return; }
+  if (pendKey !== key) { pendKey = key; pendSince = now; }
+  if (now - pendSince >= cfg().settle) startNote(entry);
+}
+
+for (let c = 0; c < 16; c++) $('midich').add(new Option(String(c + 1), String(c)));
+$('vel').oninput = () => $('velv').textContent = $('vel').value;
+$('settle').oninput = () => $('settlev').textContent = $('settle').value + ' ms';
+$('panic').onclick = () => {
+  stopNote();
+  if (midiOut) for (let c = 0; c < 16; c++) midiOut.send([0xB0 | c, 123, 0]);
+  sendMidi([], 'all notes off (16 channels)');
+};
+function listOutputs() {
+  const sel = $('midiout'), prev = localStorage.getItem('ocarina_midi_out') || sel.value;
+  sel.innerHTML = '';
+  const outs = [...midiAccess.outputs.values()];
+  if (!outs.length) sel.add(new Option('(no MIDI outputs: enable the IAC Driver)', ''));
+  for (const o of outs) sel.add(new Option(o.name, o.id));
+  if (outs.some(o => o.id === prev)) sel.value = prev;
+  midiOut = sel.value ? midiAccess.outputs.get(sel.value) : null;
+}
+$('midiout').onchange = () => { stopNote(); midiOut = midiAccess && $('midiout').value ? midiAccess.outputs.get($('midiout').value) : null; localStorage.setItem('ocarina_midi_out', $('midiout').value); };
+$('midienable').onclick = async () => {
+  if (!navigator.requestMIDIAccess) { say('This browser has no Web MIDI. Use Google Chrome.', 'warn'); return; }
+  try { midiAccess = await navigator.requestMIDIAccess(); listOutputs(); midiAccess.onstatechange = listOutputs; $('midienable').textContent = 'MIDI enabled'; $('midienable').disabled = true; }
+  catch (e) { say('MIDI access was refused: ' + e.message, 'warn'); }
+};
+for (const id of ['octave', 'midich']) $(id).addEventListener('change', stopNote);
+
+// ---------- WebHID ----------
+function onReport(e) {
+  if (e.reportId !== 1 || e.data.byteLength <= PLAY_BYTE) return;
+  const d = e.data;
+  mask = d.getUint8(PAD_LO) | (d.getUint8(PAD_HI) << 8);
+  play = (d.getUint8(PLAY_BYTE) & PLAY_MASK) === 0;
+  const now = e.timeStamp || performance.now();
+  if (phase !== 'idle') tick(now);
+  engine(now);
+  render();
+}
+async function open(dev) {
+  if (!dev.opened) await dev.open();
+  device = dev; dev.addEventListener('inputreport', onReport);
+  $('conn').textContent = 'Connected: ' + dev.productName; $('conn').className = 'status ok';
+  $('connect').textContent = 'Reconnect';
+  if (phase === 'idle') { phase = STEPS[step].kind === 'done' ? 'done' : 'touch'; setPrompt(); }
+}
+$('connect').onclick = async () => {
+  if (!('hid' in navigator)) { say('This browser has no WebHID. Open the page in Google Chrome.', 'warn'); return; }
+  try { const [dev] = await navigator.hid.requestDevice({ filters: [{ vendorId: VID, productId: PID }] }); if (dev) await open(dev); }
+  catch (err) { say('Could not open the ocarina: ' + err.message, 'warn'); }
+};
+if ('hid' in navigator) {
+  navigator.hid.getDevices().then(ds => { const d = ds.find(x => x.vendorId === VID && x.productId === PID); if (d) open(d).catch(() => {}); });
+  navigator.hid.addEventListener('disconnect', e => { if (e.device === device) { device = null; mask = 0; play = false; stopNote();
+    $('conn').textContent = 'Disconnected. Plug it back in and click Reconnect.'; $('conn').className = 'status'; } });
+} else {
+  $('instr').textContent = 'Open this page in Google Chrome (WebHID is needed).';
+}
+
+// ---------- buttons ----------
+$('skip').onclick = () => { const s = STEPS[step]; if (s.kind === 'pad') delete map[s.pad.id]; advance(); };
+$('back').onclick = () => { step = Math.max(0, step - 1); const s = STEPS[step]; if (s.kind === 'pad') delete map[s.pad.id]; phase = 'touch'; setPrompt(); showResult(); };
+$('restart').onclick = () => { map = {}; step = 0; phase = 'touch'; say(''); setPrompt(); showResult(); };
+$('download').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([showResult()], { type: 'application/json' })); a.download = 'pad_map.json'; a.click(); };
+$('copy').onclick = async () => { await navigator.clipboard.writeText(showResult()); say('Copied', 'ok'); };
+
+// Pad map measured on this ocarina (pad_map.json); a map saved by the mapper takes precedence.
+const DEFAULT_MAP = { left_index: 8, left_middle: 9, left_ring: 10, left_pinky: 11, right_index: 5, right_middle: 1,
+                      right_ring: 2, right_pinky: 3, left_thumb: 7, right_thumb: 4, small_left: 6, small_right: 0 };
+const saved = localStorage.getItem('ocarina_pad_map');
+map = { ...DEFAULT_MAP };
+if (saved) { try { const m = JSON.parse(saved).pads; if (m && Object.keys(m).length) map = m; } catch {} }
+if (mapComplete()) step = STEPS.length - 1;  // already mapped: go straight to playing
+showResult(); render(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
