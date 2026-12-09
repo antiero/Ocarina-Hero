@@ -9,7 +9,7 @@
   const KEYS: Record<string, number> = { a: 60, s: 62, d: 64, f: 65, g: 67, h: 69, j: 71, k: 72, l: 74 };
   const fingering = FINGERINGS[0];
 
-  let current = $state<VoiceId>('warm');
+  let current = $state<VoiceId>('sample');
   let volume = $state(0.8);
   let enabled = $state(true);
 

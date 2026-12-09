@@ -1,21 +1,18 @@
 import type { NoteEvent } from './performer';
 import { createStoneHall } from './reverb';
+import { prepareSample, SAMPLE_HZ, SAMPLE_URL } from './sample';
 
-export type VoiceId = 'warm' | 'glassy' | 'bass';
+export type VoiceId = 'sample' | 'warm' | 'glassy' | 'bass';
 
 type Partial = { type: OscillatorType; ratio: number; gain: number; detune?: number };
 /** A partial struck at the attack that rings away on its own: the "bell" in a voice. */
 type Strike = { ratio: number; gain: number; decay: number };
 
-export type VoicePreset = {
+type CommonPreset = {
   /** Octaves added to the written pitch. */
   octave: number;
   /** Peak note level at full velocity. */
   level: number;
-  partials: Partial[];
-  strikes: Strike[];
-  /** Filtered-noise breath: sustained level, the "chiff" puff at onset, and its band. */
-  breath: { level: number; chiff: number; ratio: number; q: number };
   /** Lowpass cutoff over the whole note, Hz. */
   tone: number;
   /** Seconds to full level. */
@@ -28,8 +25,32 @@ export type VoicePreset = {
   wet: number;
 };
 
-export const VOICES: Record<VoiceId, VoicePreset> = {
+export type SynthPreset = CommonPreset & {
+  kind: 'synth';
+  partials: Partial[];
+  strikes: Strike[];
+  /** Filtered-noise breath: sustained level, the "chiff" puff at onset, and its band. */
+  breath: { level: number; chiff: number; ratio: number; q: number };
+};
+
+/** The recorded ocarina, looped while held and pitch-shifted by playback rate. */
+export type SamplePreset = CommonPreset & { kind: 'sample' };
+
+export type VoicePreset = SynthPreset | SamplePreset;
+
+export const VOICES: { sample: SamplePreset; warm: SynthPreset; glassy: SynthPreset; bass: SynthPreset } = {
+  sample: {
+    kind: 'sample',
+    octave: 0,
+    level: 0.6,
+    tone: 12000,
+    attack: 0.004,
+    release: 0.13,
+    vibrato: { rate: 5, cents: 10, delay: 0.25, fade: 0.35 },
+    wet: 0.25
+  },
   warm: {
+    kind: 'synth',
     octave: 0,
     level: 0.3,
     partials: [
@@ -46,6 +67,7 @@ export const VOICES: Record<VoiceId, VoicePreset> = {
     wet: 0.25
   },
   glassy: {
+    kind: 'synth',
     octave: 0,
     level: 0.27,
     partials: [
@@ -66,6 +88,7 @@ export const VOICES: Record<VoiceId, VoicePreset> = {
     wet: 0.3
   },
   bass: {
+    kind: 'synth',
     octave: -1,
     level: 0.26,
     partials: [
@@ -121,7 +144,8 @@ type Note = {
   env: GainNode;
   /** 1 until release, then ramps to 0. Kept apart from `env` so the release always has an exact anchor. */
   gate: GainNode;
-  breath: GainNode;
+  /** Synth voices only. */
+  breath: GainNode | null;
   depth: GainNode;
   sources: AudioScheduledSourceNode[];
   nodes: AudioNode[];
@@ -184,7 +208,9 @@ function buildGraph(ctx: BaseAudioContext, preset: VoicePreset, level: number): 
 export function createVoice(given?: BaseAudioContext): OcarinaVoice {
   let ctx: BaseAudioContext | null = given ?? null;
   let graph: Graph | null = null;
-  let preset = VOICES.warm;
+  let preset: VoicePreset = VOICES.sample;
+  let sample: { buffer: AudioBuffer; loopStart: number; loopEnd: number } | null = null;
+  let loading: Promise<void> | null = null;
   let enabled = true;
   let volume = 1;
   let current: Note | null = null;
@@ -200,7 +226,27 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
       ctx = new AudioContext({ latencyHint: 'interactive' });
     }
     graph = buildGraph(ctx, preset, enabled ? volume : 0);
+    loading = loadSample(graph.ctx);
     return graph;
+  }
+
+  async function loadSample(c: BaseAudioContext): Promise<void> {
+    try {
+      const res = await fetch(SAMPLE_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const decoded = await c.decodeAudioData(await res.arrayBuffer());
+      const prep = prepareSample(decoded.getChannelData(0), decoded.sampleRate);
+      const buffer = c.createBuffer(1, prep.data.length, decoded.sampleRate);
+      buffer.copyToChannel(prep.data, 0);
+      sample = { buffer, loopStart: prep.loopStart, loopEnd: prep.loopEnd };
+    } catch (err) {
+      console.warn('Ocarina sample failed to load; using the warm voice.', err);
+    }
+  }
+
+  /** The preset a new note uses: the sample voice plays the warm synth until it has loaded. */
+  function active(): VoicePreset {
+    return preset.kind === 'sample' && !sample ? VOICES.warm : preset;
   }
 
   function wake(g: Graph) {
@@ -236,6 +282,54 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
     nodes.push(depth);
     vibratoIn(depth, p, t0);
 
+    let breath: GainNode | null = null;
+    if (p.kind === 'sample' && sample) {
+      const src = new AudioBufferSourceNode(ctx, {
+        buffer: sample.buffer,
+        loop: true,
+        loopStart: sample.loopStart,
+        loopEnd: sample.loopEnd,
+        playbackRate: hz / SAMPLE_HZ
+      });
+      src.connect(sum);
+      depth.connect(src.detune);
+      pitch.push({ param: src.playbackRate, ratio: 1 / SAMPLE_HZ });
+      sources.push(src);
+    } else if (p.kind === 'synth') {
+      breath = synthParts(g, p, hz, t0, sum, depth, pitch, sources, nodes);
+    }
+
+    env.gain.setValueAtTime(0, t0);
+    env.gain.linearRampToValueAtTime(peak * p.level, t0 + p.attack);
+
+    for (const src of sources) {
+      if (src instanceof AudioBufferSourceNode && src.buffer === g.noise) {
+        src.start(t0, Math.random() * (g.noise.duration - 0.1));
+      } else src.start(t0);
+    }
+
+    const note: Note = { preset: p, midi, pitch, env, gate, breath, depth, sources, nodes, releaseAt: null, silentAt: null };
+    live.add(note);
+    sources[0].onended = () => {
+      live.delete(note);
+      for (const n of [...sources, ...nodes]) n.disconnect();
+    };
+    return note;
+  }
+
+  /** Oscillators, struck partials and breath for a synth voice. Returns the breath gain. */
+  function synthParts(
+    g: Graph,
+    p: SynthPreset,
+    hz: number,
+    t0: number,
+    sum: GainNode,
+    depth: GainNode,
+    pitch: Note['pitch'],
+    sources: AudioScheduledSourceNode[],
+    nodes: AudioNode[]
+  ): GainNode {
+    const { ctx } = g;
     for (const part of p.partials) {
       const osc = new OscillatorNode(ctx, { type: part.type, frequency: hz * part.ratio, detune: part.detune ?? 0 });
       const gain = new GainNode(ctx, { gain: part.gain });
@@ -270,22 +364,7 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
     breath.gain.setValueAtTime(0, t0);
     breath.gain.linearRampToValueAtTime(p.breath.level + p.breath.chiff, t0 + 0.01);
     breath.gain.setTargetAtTime(p.breath.level, t0 + 0.01, 0.04);
-
-    env.gain.setValueAtTime(0, t0);
-    env.gain.linearRampToValueAtTime(peak * p.level, t0 + p.attack);
-
-    for (const src of sources) {
-      if (src === noise) noise.start(t0, Math.random() * (g.noise.duration - 0.1));
-      else src.start(t0);
-    }
-
-    const note: Note = { preset: p, midi, pitch, env, gate, breath, depth, sources, nodes, releaseAt: null, silentAt: null };
-    live.add(note);
-    sources[0].onended = () => {
-      live.delete(note);
-      for (const n of [...sources, ...nodes]) n.disconnect();
-    };
-    return note;
+    return breath;
   }
 
   function vibratoIn(depth: GainNode, p: VoicePreset, t: number) {
@@ -302,10 +381,12 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
       param.setTargetAtTime(hz * ratio, t, GLIDE / 3);
     }
     // A soft breath articulation, and the vibrato settles and blooms again on the new note.
-    const b = n.preset.breath;
-    hold(n.breath.gain, t);
-    n.breath.gain.setTargetAtTime(b.level + b.chiff * 0.3, t, 0.004);
-    n.breath.gain.setTargetAtTime(b.level, t + 0.015, 0.04);
+    if (n.breath && n.preset.kind === 'synth') {
+      const b = n.preset.breath;
+      hold(n.breath.gain, t);
+      n.breath.gain.setTargetAtTime(b.level + b.chiff * 0.3, t, 0.004);
+      n.breath.gain.setTargetAtTime(b.level, t + 0.015, 0.04);
+    }
     hold(n.depth.gain, t);
     n.depth.gain.setTargetAtTime(0, t, GLIDE / 3);
     vibratoIn(n.depth, n.preset, t);
@@ -364,6 +445,7 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
     async resume() {
       const g = ensure();
       if (g && isRealtime(g.ctx) && g.ctx.state !== 'running') await g.ctx.resume();
+      await loading;
     },
 
     play(e) {
@@ -380,7 +462,7 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
       wake(g);
       const t = g.ctx.currentTime;
       if (current) glide(current, e.midi, t);
-      else current = startNote(g, preset, e.midi, 0.55 + 0.45 * (e.velocity / 127), t);
+      else current = startNote(g, active(), e.midi, 0.55 + 0.45 * (e.velocity / 127), t);
     },
 
     stop() {
@@ -438,7 +520,7 @@ export function createVoice(given?: BaseAudioContext): OcarinaVoice {
       if (!g) return;
       wake(g);
       const t0 = g.ctx.currentTime + Math.max(0, whenSec);
-      const n = startNote(g, preset, midi, Math.max(0, Math.min(1, gain)), t0);
+      const n = startNote(g, active(), midi, Math.max(0, Math.min(1, gain)), t0);
       release(n, t0 + Math.max(n.preset.attack, durSec), n.preset.release);
     }
   };

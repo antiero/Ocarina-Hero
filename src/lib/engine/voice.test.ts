@@ -12,7 +12,7 @@ describe('midiToHz', () => {
 });
 
 describe('VOICES', () => {
-  it('has the three voices in order', () => {
-    expect(Object.keys(VOICES)).toEqual(['warm', 'glassy', 'bass']);
+  it('has the four voices in order, sample first', () => {
+    expect(Object.keys(VOICES)).toEqual(['sample', 'warm', 'glassy', 'bass']);
   });
 });
