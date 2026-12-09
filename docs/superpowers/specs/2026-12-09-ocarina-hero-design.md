@@ -1,7 +1,7 @@
 # Ocarina Hero: design
 
 Date: 2026-12-09
-Status: draft for review
+Status: approved by the owner on 2026-12-09
 
 ## Intent and why
 
@@ -24,6 +24,23 @@ Nintendo/HORI. That is why it may contain the Zelda songs from HORI's sheet-musi
 - On the night, one full-screen view runs the set: the setlist, the current note, cues, and song triggers.
 - It looks and feels "adjacent" to HORI's product artwork: dark bronze and gold, ancient-temple mood,
   with the blue ocarina as the hero.
+
+## Feel (owner's words, approval note)
+
+"This needs to feel like a magical, tasteful Nintendo Zelda experience: no branding, but a nod to it.
+It should not be full of text everywhere."
+
+- **Magic over UI chrome:**
+  - motion, light and sound carry the experience (glows, chimes, a flourish when a song is played);
+  - labels and explanations don't.
+- **Minimal text:**
+  - no paragraphs of instructions, no feature blurbs, no marketing copy;
+  - prefer icons, the ocarina diagram, note names and short single-word labels;
+  - help appears only when needed, such as the first-run connect prompt, and as one short line.
+- **A nod, never branding:**
+  - Zelda-like touches: an engraved temple mood, a chime and sparkle when a song is learned or
+    played, a "Hero" name, song titles from HORI's book;
+  - no Nintendo or HORI logos, emblems, characters or art.
 
 ## Non-goals (for this proof of concept)
 
