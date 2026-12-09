@@ -295,7 +295,7 @@
 - Consumes: `NoteEvent`.
 - Produces:
   ```ts
-  export type VoiceId = 'warm' | 'glassy' | 'bass';
+  export type VoiceId = 'sample' | 'warm' | 'glassy' | 'bass';  // 'sample' = OP-1 ocarina sample, the default
   export const VOICES: Record<VoiceId, VoicePreset>;  // VoicePreset shape is the builder's
   export function midiToHz(midi: number): number;
   export interface OcarinaVoice {
@@ -322,7 +322,7 @@
 
 - [ ] **Step 1: Write the failing tests:**
   - `midiToHz(69) === 440`, and `midiToHz(60)` ≈ 261.63.
-  - `Object.keys(VOICES)` equals `['warm','glassy','bass']`.
+  - `Object.keys(VOICES)` equals `['sample','warm','glassy','bass']`.
 - [ ] **Step 2:** Run the test. Expected: FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run the test. Expected: PASS.
@@ -413,7 +413,7 @@
                            velocity: number; voice: VoiceId; voiceOn: boolean; volume: number; triggerChannel: number;
                            triggerScope: 'current' | 'any';
                            pedal: { kind: 'note' | 'cc'; number: number; channel: number } | null };
-  export const DEFAULT_SETTINGS: Settings;   // channel 1, octave 0, settle 30, legato true, velocity 100, voice 'warm',
+  export const DEFAULT_SETTINGS: Settings;   // channel 1, octave 0, settle 30, legato true, velocity 100, voice 'sample',
                                              // voiceOn true, volume 0.8, triggerChannel 16, triggerScope 'current', pedal null
                                              // (the MIDI output choice lives in midi.ts under 'oh.midi.out', not here)
   // session.svelte.ts (singleton, created once in +layout)
@@ -569,7 +569,7 @@
 - [ ] **Step 2:** Run the test. Expected: FAIL.
 - [ ] **Step 3: Implement.**
   - **`/play`:** a very large `Ocarina` showing live `touch` states, the sounding note in huge Cinzel
-    gold with a soft bloom on each new note, three voice glyphs, a MIDI dot and a volume dial.
+    gold with a soft bloom on each new note, four voice glyphs, a MIDI dot and a volume dial.
     Nothing else.
   - **`/settings`:**
     - grouped engraved panels with one-word headings: *MIDI* (output, channel, trigger channel, pedal
