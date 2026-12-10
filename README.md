@@ -1,14 +1,109 @@
 # Ocarina Hero
 
-WebHID + Web MIDI companion and practice app for the **HORI NSX-261 Electric Ocarina of Time**.
+WebHID + Web MIDI companion, practice guide, and live performance tool for the **HORI NSX-261 Electric Ocarina of Time**.
 
-> Requires **desktop Chrome or Edge** (WebHID + Web MIDI).
+> Requires a **Chromium-based desktop browser** (Chrome, Edge, Opera, Brave) with **WebHID + Web MIDI** support.
+
+---
+
+## The HORI Ocarina as a USB HID Device
+
+### What is HID?
+**HID (Human Interface Device)** is a standard USB device class used by keyboards, mice, and game controllers. Instead of acting as a USB MIDI class device, the HORI NSX-261 enumerates over USB-C as a **PS4-style HID gamepad**:
+
+- **USB Vendor ID:** `0x0f0d` (HORI)
+- **USB Product ID:** `0x0303`
+- **Firmware:** `0.77` (`bcdDevice 0x0077`)
+- **Report rate:** ~100 input reports/second
+
+### What is WebHID?
+**WebHID** (`navigator.hid`) is a browser API in Chromium-based desktop browsers that lets a web page request permission to open a USB HID device and listen to its raw `inputreport` packets directly—no native drivers, background daemons, or bridge apps required.
+
+### Input Report Layout (WebHID)
+WebHID strips the report ID (`1`) from `event.data`, leaving a **63-byte** `DataView`:
+
+| Signal | Byte(s) | Bits / Mask | Polarity |
+| --- | --- | --- | --- |
+| Pad bitmask (low 8 bits) | `30` | bits `0–7` | `1` = covered |
+| Pad bitmask (high 4 bits) | `31` | low nibble (`0x0f`, bits `8–11`) | `1` = covered |
+| `PLAY` button (mouthpiece) | `32` | `0x04` | **Active-low** (`0` = pressed) |
+
+#### 12-Pad Bit Mapping
+
+| Bit | Pad | Bit | Pad |
+| --- | --- | --- | --- |
+| `0` | `small_right` | `6` | `small_left` |
+| `1` | `right_middle` | `7` | `left_thumb` |
+| `2` | `right_ring` | `8` | `left_index` |
+| `3` | `right_pinky` | `9` | `left_middle` |
+| `4` | `right_thumb` | `10` | `left_ring` |
+| `5` | `right_index` | `11` | `left_pinky` |
+
+*(Note: in native `hidapi` tools that include the leading report ID byte, those offsets shift by `+1` to bytes `31`, `32`, and `33`.)*
+
+---
+
+## How We Tested the Ocarina
+
+1. **Raw USB HID Inspection (`ocarina2midi/tools/`):**
+   - Dumped the HID descriptor (`hid_desc.py`), diffed idle vs. pressed reports (`hid_diff.py`, `hid_peek.py`), recorded report timelines (`hid_record.py`, `hid_timeline.py`), and interactively mapped every pad bit (`map_pads.py` → `pad_map.json`).
+2. **Browser Prototype (`docs/reference/prototype-webhid-midi.html`):**
+   - Verified live WebHID parsing, all 28 fingerings from HORI's chart, a configurable settle filter (`30 ms` default to suppress transient finger shapes between notes), and Web MIDI output to macOS IAC Driver.
+3. **Automated Unit & End-to-End Suites:**
+   - **Vitest (`npm test`):** 13 test files (106 tests) verifying the fingering tables, `Performer` state machine (legato, settle filter, momentary `−`/`+` pitch bends, and note-off guarantees on disconnect/channel/mode changes), `MotifWatcher`, `StageFollower`, `PracticeRun`, and song/settings storage.
+   - **Playwright (`npm run e2e`):** 8 browser specs using a simulated WebHID + Web MIDI ocarina (`tests/e2e/sim-ocarina.ts`), including tests that verify MIDI continues flowing when `document.visibilityState === 'hidden'` and `requestAnimationFrame` is paused.
+
+---
+
+## FAQ
+
+### If I connect the HORI Ocarina via USB, can I still make sound with it?
+**Not through the ocarina's built-in speaker**—the internal synthesizer and speaker require battery power. However, over USB-C it sends live HID reports, which websites like Ocarina Hero can read via **WebHID** to play built-in Web Audio ocarina voices and send **Web MIDI** notes to DAWs or hardware synths.
+
+### Which browsers are supported?
+Desktop **Chrome, Edge, Opera, and Brave** (Chromium-based browsers that support WebHID and Web MIDI). Safari and Firefox do not support WebHID, though you can still browse the Songbook there.
+
+### Does it keep playing if my DAW covers the browser window?
+Yes. Note detection is driven directly by incoming HID `inputreport` events and their timestamps—not `requestAnimationFrame`—so Web Audio and Web MIDI continue running even when the browser window is hidden or in the background.
+
+### What is the difference between `Zelda 5` and `12-Hole` modes?
+- **`Zelda 5`** maps the 5 classic *Ocarina of Time* notes (`D4, F4, A4, B4, D5`) to mirrored `L, R, A, Y, X` pads across both hands, with `−` / `+` thumb pads for momentary ±1 semitone pitch bends.
+- **`12-Hole`** uses HORI's full 28-fingering chart (`A3`–`A5`).
+- Enabling **Tap** lets any covered note pad sound immediately without holding the mouthpiece `PLAY` button.
+
+### My ocarina doesn't show up in Chrome's device picker—what should I check?
+- Use a **data-capable USB-C cable** (some charging cables are power-only).
+- Plug the ocarina in normally without holding `PLAY`.
+- Close any other app or script (`hidapi` / Python tools) that may have claimed the HID interface.
+- On Linux, you may need a `udev` rule granting user access to USB VID/PID `0f0d:0303`.
+
+### Can I use it to control Ableton Live, Logic Pro, GarageBand, or hardware synths?
+Yes. Enable MIDI via the top-right dot (or `/settings`) and route it through a virtual MIDI bus (**IAC Driver** on macOS, **loopMIDI** on Windows) into any DAW or synth.
+
+### Does it work on iPhone, iPad, or Android?
+No—mobile browsers do not support WebHID, so a desktop Chromium browser (macOS, Windows, or Linux) is required.
+
+### Why do low notes in `12-Hole` mode require so many fingers?
+Just like a real 12-hole transverse ocarina, lower notes (`C4`, `D4`) cover 9–10 holes while higher notes (`F5`) leave holes open. If you want an easier layout, use **`Zelda 5`** (5 mirrored buttons + `−`/`+` pitch bends) with **`Tap`** enabled.
+
+### Does anything leave my computer or require internet at a gig?
+No. All fonts, Web Audio voices/samples, and saved songs (`localStorage`) run 100% locally in your browser with zero external network requests.
+
+---
 
 ## Local Setup
 
 ```bash
 npm install
 npm run dev
+```
+
+Run checks and tests:
+
+```bash
+npm run check
+npm test
+npm run e2e
 ```
 
 ### macOS MIDI Routing (IAC Driver)
