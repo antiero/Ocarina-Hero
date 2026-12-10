@@ -1,6 +1,6 @@
 # Ocarina Hero
 
-**[▶ Play it now: antiero.github.io/Ocarina-Hero](https://antiero.github.io/Ocarina-Hero/)**
+**[▶ Play it now at ocarinahero.cc](https://ocarinahero.cc/)**
 
 A browser-based practice guide, songbook and live performance tool for the **HORI Electric Ocarina of Time (NSX-261)**. Plug the ocarina into your computer over USB-C and Ocarina Hero reads it directly with **WebHID**, plays it through built-in Web Audio voices, and sends **Web MIDI** to your DAW or synths.
 
@@ -137,7 +137,7 @@ npm run e2e
 
 ## GitHub Pages Deployment
 
-The repo includes [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), configured with `fallback: '404.html'` and `BASE_PATH="/<repo>"` for static SvelteKit hosting on GitHub Pages.
+The repo includes [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), configured with `fallback: '404.html'` for static SvelteKit hosting on GitHub Pages. The site is served from the custom domain [ocarinahero.cc](https://ocarinahero.cc/), so it builds at the root path. To host a fork under `username.github.io/<repo>/` instead, build with `BASE_PATH="/<repo>"`.
 
 In your GitHub repository: **Settings → Pages → Source: GitHub Actions**.
 
