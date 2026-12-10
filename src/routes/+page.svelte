@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { PAD_BITS, PADS, type PadId } from '#lib/engine/fingering.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Ocarina, { type PadState } from '#lib/ui/Ocarina.svelte';
@@ -34,6 +34,23 @@
 		<button type="button" class="connect-btn" onclick={() => session.connect()}>
 			Connect your ocarina
 		</button>
+		<details class="port-hint">
+			<summary>Where's the USB-C port?</summary>
+			<div class="port-hint-body">
+				<img
+					src={asset('usb-c-port.webp')}
+					alt="The ocarina's open battery compartment, with the USB-C port at the pointed end next to the battery springs"
+					width="800"
+					height="450"
+					loading="lazy"
+				/>
+				<p>
+					It's hidden <strong>inside the battery compartment</strong> on the back. Take off the
+					battery cover and plug a data-capable USB-C cable into the port at the pointed end. No
+					batteries needed.
+				</p>
+			</div>
+		</details>
 		<a class="browse-link" href={resolve('/songbook')}>Songbook</a>
 	{:else}
 		<nav class="choices" aria-label="Modes">
@@ -52,7 +69,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 2.25rem;
-		padding: 2rem 1.5rem;
+		padding: 2rem 1.5rem 4rem;
 		box-sizing: border-box;
 	}
 
@@ -109,6 +126,57 @@
 	.connect-btn {
 		font-size: 1.05rem;
 		padding: 0.9rem 2rem;
+	}
+
+	.port-hint {
+		margin-top: -1.25rem;
+		max-width: min(22rem, 92vw);
+		text-align: center;
+	}
+
+	.port-hint summary {
+		display: inline-block;
+		cursor: pointer;
+		list-style: none;
+		font-size: 0.95rem;
+		color: var(--muted);
+		text-decoration: underline;
+		text-decoration-color: rgba(233, 196, 106, 0.35);
+		text-underline-offset: 3px;
+		transition: color 150ms ease;
+	}
+
+	.port-hint summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.port-hint summary:hover,
+	.port-hint summary:focus-visible,
+	.port-hint[open] summary {
+		color: var(--gold-bright);
+	}
+
+	.port-hint-body {
+		margin-top: 0.85rem;
+		padding: 0.75rem;
+		background: rgba(20, 14, 6, 0.85);
+		border: 1px solid rgba(233, 196, 106, 0.3);
+		border-radius: 8px;
+		box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+	}
+
+	.port-hint-body img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 4px;
+	}
+
+	.port-hint-body p {
+		margin: 0.6rem 0.25rem 0.1rem;
+		font-size: 0.92rem;
+		line-height: 1.45;
+		color: var(--parch);
 	}
 
 	.browse-link {
