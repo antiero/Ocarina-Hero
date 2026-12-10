@@ -49,7 +49,23 @@
 			/>
 		</svg>
 	</a>
-	<span>Unofficial passion project · Not affiliated with Nintendo or HORI</span>
+	<span>
+		Unofficial passion project inspired by
+		<a
+			class="credit-link"
+			href="https://www.nintendo.com/en-gb/Games/Nintendo-Switch-2-games/The-Legend-of-Zelda-Ocarina-of-Time-3115664.html"
+			target="_blank"
+			rel="noopener noreferrer">The Legend of Zelda: Ocarina of Time</a
+		>
+		and
+		<a
+			class="credit-link"
+			href="https://horieurope.com/products/nsx-261"
+			target="_blank"
+			rel="noopener noreferrer">HORI's Electric Ocarina</a
+		>
+		· Not affiliated with Nintendo or HORI
+	</span>
 </footer>
 
 <style>
@@ -84,5 +100,27 @@
 
 	.gh-link:hover {
 		color: var(--gold-bright);
+	}
+
+	.credit-link {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+		text-underline-offset: 2px;
+		pointer-events: auto;
+	}
+
+	.credit-link:hover,
+	.credit-link:focus-visible {
+		color: var(--gold-bright);
+	}
+
+	@media (max-width: 900px) {
+		.site-footer {
+			white-space: normal;
+			text-align: center;
+			width: 92vw;
+			justify-content: center;
+		}
 	}
 </style>

@@ -1,8 +1,31 @@
 # Ocarina Hero
 
-WebHID + Web MIDI companion, practice guide, and live performance tool for the **HORI NSX-261 Electric Ocarina of Time**.
+**[▶ Play it now: antiero.github.io/Ocarina-Hero](https://antiero.github.io/Ocarina-Hero/)**
+
+A browser-based practice guide, songbook and live performance tool for the **HORI Electric Ocarina of Time (NSX-261)**. Plug the ocarina into your computer over USB-C and Ocarina Hero reads it directly with **WebHID**, plays it through built-in Web Audio voices, and sends **Web MIDI** to your DAW or synths.
+
+![Ocarina Hero playing D5 on the 12-hole fingering](docs/screenshots/play.jpg)
 
 > Requires a **Chromium-based desktop browser** (Chrome, Edge, Opera, Brave) with **WebHID + Web MIDI** support.
+
+## Features
+
+- **Play:** a live ocarina that lights up the pads you're covering and names the note, with `Zelda 5` and `12-Hole` fingerings, optional Tap-to-play, and four built-in voices.
+- **Songbook:** the 12 songs from HORI's songbook, plus your own songs, which you can record by playing or type in as text.
+- **Practice:** step through a song note by note, with the next fingering shown on the ocarina.
+- **Stage:** a setlist for live gigs. Each song gets its own MIDI channel and program, and finishing a motif can fire a MIDI trigger.
+- **MIDI out:** route notes to Ableton, Logic, GarageBand or hardware synths. It keeps playing when the browser is in the background.
+- **Offline-friendly:** fonts, sounds and saved songs all live in your browser. Nothing is sent anywhere.
+
+## Screenshots
+
+| Home | Songbook |
+| --- | --- |
+| ![Home screen](docs/screenshots/home.jpg) | ![Songbook](docs/screenshots/songbook.jpg) |
+| **Practice** | **Stage** |
+| ![Practice mode showing the next fingering](docs/screenshots/practice.jpg) | ![Stage mode with a setlist](docs/screenshots/stage.jpg) |
+| **Settings** | |
+| ![Settings for MIDI, sound and feel](docs/screenshots/settings.jpg) | |
 
 ---
 
@@ -48,10 +71,10 @@ WebHID strips the report ID (`1`) from `event.data`, leaving a **63-byte** `Data
 1. **Raw USB HID Inspection (`ocarina2midi/tools/`):**
    - Dumped the HID descriptor (`hid_desc.py`), diffed idle vs. pressed reports (`hid_diff.py`, `hid_peek.py`), recorded report timelines (`hid_record.py`, `hid_timeline.py`), and interactively mapped every pad bit (`map_pads.py` → `pad_map.json`).
 2. **Browser Prototype (`docs/reference/prototype-webhid-midi.html`):**
-   - Verified live WebHID parsing, all 28 fingerings from HORI's chart, a configurable settle filter (`30 ms` default to suppress transient finger shapes between notes), and Web MIDI output to macOS IAC Driver.
+   - Verified live WebHID parsing, all 28 fingerings from HORI's fingering chart, a configurable settle filter (`30 ms` default to suppress transient finger shapes between notes), and Web MIDI output to macOS IAC Driver.
 3. **Automated Unit & End-to-End Suites:**
    - **Vitest (`npm test`):** 13 test files (106 tests) verifying the fingering tables, `Performer` state machine (legato, settle filter, momentary `−`/`+` pitch bends, and note-off guarantees on disconnect/channel/mode changes), `MotifWatcher`, `StageFollower`, `PracticeRun`, and song/settings storage.
-   - **Playwright (`npm run e2e`):** 8 browser specs using a simulated WebHID + Web MIDI ocarina (`tests/e2e/sim-ocarina.ts`), including tests that verify MIDI continues flowing when `document.visibilityState === 'hidden'` and `requestAnimationFrame` is paused.
+   - **Playwright (`npm run e2e`):** 7 browser specs using a simulated WebHID + Web MIDI ocarina (`tests/e2e/sim-ocarina.ts`), including tests that verify MIDI continues flowing when `document.visibilityState === 'hidden'` and `requestAnimationFrame` is paused.
 
 ---
 
@@ -117,3 +140,16 @@ npm run e2e
 The repo includes [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), configured with `fallback: '404.html'` and `BASE_PATH="/<repo>"` for static SvelteKit hosting on GitHub Pages.
 
 In your GitHub repository: **Settings → Pages → Source: GitHub Actions**.
+
+---
+
+## Disclaimer
+
+Ocarina Hero is an unofficial fan project. It is not affiliated with, endorsed by, or sponsored by Nintendo or HORI. *The Legend of Zelda* and *Ocarina of Time* are trademarks of Nintendo. The Electric Ocarina of Time is a product of HORI. Find out more about what inspired this project:
+
+- [The Legend of Zelda: Ocarina of Time](https://www.nintendo.com/en-gb/Games/Nintendo-Switch-2-games/The-Legend-of-Zelda-Ocarina-of-Time-3115664.html) (Nintendo)
+- [Electric Ocarina of Time, NSX-261](https://horieurope.com/products/nsx-261) (HORI Europe). HORI's fingering chart and songbook are available from HORI.
+
+## Licence
+
+The code is released under the [MIT Licence](LICENSE). The ocarina sample in `static/samples/` belongs to its original author and is not covered by this licence; see [`static/samples/CREDITS.md`](static/samples/CREDITS.md).
