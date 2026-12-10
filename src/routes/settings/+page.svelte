@@ -207,9 +207,8 @@
 					onchange={(e) =>
 						session.update({ fingering: e.currentTarget.value as FingeringMode })}
 				>
-					<option value="hori">HORI</option>
-					<option value="piano">Piano (1-finger)</option>
-					<option value="zelda">Zelda (5-button)</option>
+					<option value="zelda">Zelda 5</option>
+					<option value="hori">12-Hole (Ocarina)</option>
 				</select>
 			</label>
 			<label class="row">

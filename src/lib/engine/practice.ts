@@ -2,7 +2,6 @@ import {
 	PADS,
 	padsFromMask,
 	primaryFingering,
-	ZELDA_PADS,
 	type Fingering,
 	type FingeringMode,
 	type PadId
@@ -10,24 +9,42 @@ import {
 import { pitches, type Song } from './songs';
 import { KEYS, load, save } from './store';
 
-export type PracticePadState = 'cover' | 'ok' | 'need' | 'lift' | null;
+export type PracticePadState = 'cover' | 'ok' | 'need' | 'lift' | 'touch' | null;
 
 export function padStates(
 	target: Fingering,
 	mask: number,
 	mode: FingeringMode = 'hori'
 ): Record<PadId, PracticePadState> {
-	const rawTouched = padsFromMask(mask);
-	const touched =
-		mode === 'zelda' ? new Set([...rawTouched].filter((p) => ZELDA_PADS.has(p))) : rawTouched;
-	const anyTouched = touched.size > 0;
+	const touched = padsFromMask(mask);
 	const out = {} as Record<PadId, PracticePadState>;
 
-	for (const pad of PADS) {
-		if (mode === 'zelda' && !ZELDA_PADS.has(pad)) {
-			out[pad] = null;
-			continue;
+	if (mode === 'zelda') {
+		const noteTouched = new Set<PadId>(
+			[...touched].filter((p) => p !== 'left_thumb' && p !== 'right_thumb')
+		);
+		const anyNote = noteTouched.size > 0;
+		const targetSatisfied = [...target.pads].some((p) => noteTouched.has(p));
+
+		for (const pad of PADS) {
+			if (pad === 'left_thumb' || pad === 'right_thumb') {
+				out[pad] = touched.has(pad) ? 'touch' : null;
+				continue;
+			}
+			const inTarget = target.pads.has(pad);
+			if (!anyNote) {
+				out[pad] = inTarget ? 'cover' : null;
+			} else if (inTarget) {
+				out[pad] = noteTouched.has(pad) ? 'ok' : targetSatisfied ? null : 'need';
+			} else {
+				out[pad] = noteTouched.has(pad) ? 'lift' : null;
+			}
 		}
+		return out;
+	}
+
+	const anyTouched = touched.size > 0;
+	for (const pad of PADS) {
 		const inTarget = target.pads.has(pad);
 		if (!anyTouched) {
 			out[pad] = inTarget ? 'cover' : null;

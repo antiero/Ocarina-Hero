@@ -26,8 +26,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	settleMs: 30,
 	legato: true,
 	velocity: 100,
-	tapToPlay: false,
-	fingering: 'hori',
+	tapToPlay: true,
+	fingering: 'zelda',
 	voice: 'sample',
 	voiceOn: true,
 	volume: 0.8,
@@ -72,7 +72,7 @@ export function loadSettings(): Settings {
 		velocity: isIntIn(raw.velocity, 1, 127) ? raw.velocity : DEFAULT_SETTINGS.velocity,
 		tapToPlay: typeof raw.tapToPlay === 'boolean' ? raw.tapToPlay : DEFAULT_SETTINGS.tapToPlay,
 		fingering:
-			raw.fingering === 'hori' || raw.fingering === 'piano' || raw.fingering === 'zelda'
+			raw.fingering === 'hori' || raw.fingering === 'zelda'
 				? raw.fingering
 				: DEFAULT_SETTINGS.fingering,
 		voice,

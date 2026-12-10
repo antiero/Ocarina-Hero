@@ -59,5 +59,5 @@ test('shows a calm browser recommendation when WebHID is unsupported', async ({ 
 		Object.defineProperty(navigator, 'hid', { value: undefined, configurable: true });
 	});
 	await page.goto('/');
-	await expect(page.getByRole('status')).toContainText('Chromium-based desktop browser');
+	await expect(page.getByRole('status')).toContainText('WebHID + WebMIDI support');
 });

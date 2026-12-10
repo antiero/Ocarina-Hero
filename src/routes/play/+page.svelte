@@ -5,6 +5,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import Dial from '#lib/ui/Dial.svelte';
 	import Ocarina, { type PadState } from '#lib/ui/Ocarina.svelte';
+	import PlayModes from '#lib/ui/PlayModes.svelte';
 
 	const VOICES_LIST: { id: VoiceId; glyph: string; label: string }[] = [
 		{ id: 'sample', glyph: '◐', label: 'Ocarina' },
@@ -46,7 +47,13 @@
 	</div>
 
 	<div class="ocarina-stage" class:playing={session.play}>
-		<Ocarina size={440} states={padStates} {activePads} />
+		<Ocarina
+			size={440}
+			states={padStates}
+			{activePads}
+			labels={session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
+			playing={session.play}
+		/>
 	</div>
 
 	<footer class="bar">
@@ -74,44 +81,7 @@
 			onchange={(v) => session.update({ volume: v })}
 		/>
 
-		<button
-			type="button"
-			class="tap-btn"
-			class:active={session.settings.tapToPlay}
-			title="Tap to play without PLAY button"
-			aria-pressed={session.settings.tapToPlay}
-			onclick={() => session.update({ tapToPlay: !session.settings.tapToPlay })}
-		>
-			Tap
-		</button>
-
-		<button
-			type="button"
-			class="tap-btn"
-			class:active={session.settings.fingering === 'piano'}
-			title="Beginner 1-finger piano scale"
-			aria-pressed={session.settings.fingering === 'piano'}
-			onclick={() =>
-				session.update({
-					fingering: session.settings.fingering === 'piano' ? 'hori' : 'piano'
-				})}
-		>
-			Piano
-		</button>
-
-		<button
-			type="button"
-			class="tap-btn"
-			class:active={session.settings.fingering === 'zelda'}
-			title="5-button Zelda mode (ignores other pads)"
-			aria-pressed={session.settings.fingering === 'zelda'}
-			onclick={() =>
-				session.update({
-					fingering: session.settings.fingering === 'zelda' ? 'hori' : 'zelda'
-				})}
-		>
-			Zelda 5
-		</button>
+		<PlayModes />
 	</footer>
 </main>
 
@@ -207,25 +177,6 @@
 	}
 
 	.voice-btn.active {
-		color: var(--gold-bright);
-		border-color: var(--gold-bright);
-		box-shadow: 0 0 14px rgba(243, 210, 122, 0.4);
-	}
-
-	.tap-btn {
-		padding: 0.45rem 0.9rem;
-		border-radius: 999px;
-		font-family: var(--font-display), Georgia, serif;
-		font-size: 0.82rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--muted);
-		background: rgba(36, 25, 10, 0.78);
-		border: 1.5px solid rgba(233, 196, 106, 0.28);
-		cursor: pointer;
-	}
-
-	.tap-btn.active {
 		color: var(--gold-bright);
 		border-color: var(--gold-bright);
 		box-shadow: 0 0 14px rgba(243, 210, 122, 0.4);

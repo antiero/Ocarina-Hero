@@ -15,6 +15,9 @@ export const LOW_D = [
 
 export async function installOcarinaSim(page: Page): Promise<void> {
 	await page.addInitScript(() => {
+		if (!localStorage.getItem('oh.settings.v1')) {
+			localStorage.setItem('oh.settings.v1', JSON.stringify({ fingering: 'hori', tapToPlay: false }));
+		}
 		const PAD_BITS: Record<string, number> = {
 			small_right: 0,
 			right_middle: 1,

@@ -54,7 +54,9 @@ export class Performer {
     const fingering = lookup(f.mask, this.#opts.fingering);
     this.#held = fingering;
 
-    const active = f.play || (Boolean(this.#opts.tapToPlay) && hasActivePad(f.mask, this.#opts.fingering));
+    const isButtonMode = this.#opts.fingering === 'zelda';
+    const hasPad = hasActivePad(f.mask, this.#opts.fingering);
+    const active = (f.play && (!isButtonMode || hasPad)) || (Boolean(this.#opts.tapToPlay) && hasPad);
     if (!active) {
       this.stop(f.t);
       return;
@@ -74,7 +76,7 @@ export class Performer {
       this.#pending = null;
       return;
     }
-    if (this.#pending !== fingering) {
+    if (this.#pending?.midi !== fingering.midi) {
       this.#pending = fingering;
       this.#pendingSince = f.t;
     }
@@ -83,7 +85,11 @@ export class Performer {
 
   setOptions(p: Partial<PerformerOptions>): void {
     const next = { ...this.#opts, ...p };
-    const moves = next.channel !== this.#opts.channel || next.transpose !== this.#opts.transpose;
+    const moves =
+      next.channel !== this.#opts.channel ||
+      next.transpose !== this.#opts.transpose ||
+      next.fingering !== this.#opts.fingering ||
+      next.tapToPlay !== this.#opts.tapToPlay;
     if (moves) this.stop();
     this.#opts = next;
   }

@@ -34,6 +34,7 @@
 		<button type="button" class="connect-btn" onclick={() => session.connect()}>
 			Connect your ocarina
 		</button>
+		<a class="browse-link" href={resolve('/songbook')}>Songbook</a>
 	{:else}
 		<nav class="choices" aria-label="Modes">
 			<a class="choice" href={resolve('/songbook')}>Songbook</a>
@@ -108,6 +109,20 @@
 	.connect-btn {
 		font-size: 1.05rem;
 		padding: 0.9rem 2rem;
+	}
+
+	.browse-link {
+		font-family: var(--font-display), Georgia, serif;
+		font-size: 0.9rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		text-decoration: none;
+		color: var(--muted);
+		transition: color 150ms ease;
+	}
+
+	.browse-link:hover {
+		color: var(--gold-bright);
 	}
 
 	.choices {

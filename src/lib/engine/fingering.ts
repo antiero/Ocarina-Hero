@@ -19,7 +19,7 @@ export const PAD_LABEL: Record<PadId, string> = {
   left_thumb: 'left thumb', right_thumb: 'right thumb'
 };
 
-export type FingeringMode = 'hori' | 'piano' | 'zelda';
+export type FingeringMode = 'hori' | 'zelda';
 
 export type Fingering = {
   name: string;
@@ -82,86 +82,68 @@ function maskOfPads(pads: ReadonlySet<PadId>): number {
 
 const BY_MASK = new Map<number, Fingering>(FINGERINGS.map((f) => [maskOfPads(f.pads), f]));
 
-// Right hand 1-5 plays the 5 Zelda book notes (D4, F4, A4, B4, D5) in order;
-// left hand + small_right fill in the rest of the scale, small_left = sharp (#).
-const PIANO_RAW: [string, number, string][] = [
-  ['LowC', 60, 'li'],
-  ['LowC#', 61, 'ls li'],
-  ['LowD', 62, 'rt'],
-  ['LowD#', 63, 'ls rt'],
-  ['LowE', 64, 'lm'],
-  ['LowF', 65, 'ri'],
-  ['LowF#', 66, 'ls ri'],
-  ['LowG', 67, 'lr'],
-  ['LowG#', 68, 'ls lr'],
-  ['HighA', 69, 'rm'],
-  ['HighA#', 70, 'ls rm'],
-  ['HighB', 71, 'rr'],
-  ['HighC', 72, 'lp'],
-  ['HighC#', 73, 'ls lp'],
-  ['HighD', 74, 'rp'],
-  ['HighD#', 75, 'ls rp'],
-  ['HighE', 76, 'lt'],
-  ['HighF', 77, 'rs'],
-  ['HighF#', 78, 'ls rs']
+const ZELDA_NOTES: { btn: 'L' | 'R' | 'A' | 'Y' | 'X'; midi: number; name: string; pads: [PadId, PadId] }[] = [
+  { btn: 'L', midi: 62, name: 'LowD', pads: ['small_left', 'small_right'] },
+  { btn: 'R', midi: 65, name: 'LowF', pads: ['left_pinky', 'right_pinky'] },
+  { btn: 'A', midi: 69, name: 'HighA', pads: ['left_ring', 'right_ring'] },
+  { btn: 'Y', midi: 71, name: 'HighB', pads: ['left_index', 'right_index'] },
+  { btn: 'X', midi: 74, name: 'HighD', pads: ['left_middle', 'right_middle'] }
 ];
 
-export const PIANO_FINGERINGS: readonly Fingering[] = PIANO_RAW.map(([name, midi, pads]) => ({
-  name,
-  midi,
-  pads: new Set(pads.split(' ').filter(Boolean).map((s) => SHORT[s])),
+export const ZELDA_FINGERINGS: readonly Fingering[] = ZELDA_NOTES.map((z) => ({
+  name: z.name,
+  midi: z.midi,
+  pads: new Set(z.pads),
   tag: ''
 }));
 
-const PIANO_BY_MASK = new Map<number, Fingering>(
-  PIANO_FINGERINGS.map((f) => [maskOfPads(f.pads), f])
+export const ZELDA_PADS: ReadonlySet<PadId> = new Set(PADS);
+
+const ZELDA_NOTE_MASK = ZELDA_NOTES.reduce(
+  (m, z) => m | (1 << PAD_BITS[z.pads[0]]) | (1 << PAD_BITS[z.pads[1]]),
+  0
 );
 
-const ZELDA_RAW: [string, number, string][] = [
-  ['LowD', 62, 'rt'],
-  ['LowF', 65, 'ri'],
-  ['HighA', 69, 'rm'],
-  ['HighB', 71, 'rr'],
-  ['HighD', 74, 'rp']
-];
-
-export const ZELDA_FINGERINGS: readonly Fingering[] = ZELDA_RAW.map(([name, midi, pads]) => ({
-  name,
-  midi,
-  pads: new Set(pads.split(' ').filter(Boolean).map((s) => SHORT[s])),
-  tag: ''
-}));
-
-export const ZELDA_PADS: ReadonlySet<PadId> = new Set([
-  'right_thumb',
-  'right_index',
-  'right_middle',
-  'right_ring',
-  'right_pinky'
-]);
-
-const ZELDA_MASK = maskOfPads(ZELDA_PADS);
-const ZELDA_BY_MASK = new Map<number, Fingering>(
-  ZELDA_FINGERINGS.map((f) => [maskOfPads(f.pads), f])
-);
+export function zeldaButton(midi: number): 'L' | 'R' | 'A' | 'Y' | 'X' | null {
+  return ZELDA_NOTES.find((z) => z.midi === midi)?.btn ?? null;
+}
 
 export function hasActivePad(mask: number, mode: FingeringMode = 'hori'): boolean {
-  return (mask & (mode === 'zelda' ? ZELDA_MASK : 0xfff)) !== 0;
+  return (mask & (mode === 'zelda' ? ZELDA_NOTE_MASK : 0xfff)) !== 0;
 }
 
 export function padsFromMask(mask: number): Set<PadId> {
   return new Set(PADS.filter((p) => (mask >> PAD_BITS[p]) & 1));
 }
 
+const ZELDA_CACHE = new Map<string, Fingering>();
+
 export function lookup(mask: number, mode: FingeringMode = 'hori'): Fingering | null {
-  if (mode === 'zelda') return ZELDA_BY_MASK.get(mask & ZELDA_MASK) ?? null;
-  const table = mode === 'piano' ? PIANO_BY_MASK : BY_MASK;
-  return table.get(mask & 0xfff) ?? null;
+  if (mode === 'zelda') {
+    const active = ZELDA_NOTES.filter(
+      (z) => ((mask >> PAD_BITS[z.pads[0]]) & 1) !== 0 || ((mask >> PAD_BITS[z.pads[1]]) & 1) !== 0
+    );
+    if (active.length !== 1) return null;
+    const base = active[0];
+    const down = (mask >> PAD_BITS.left_thumb) & 1;
+    const up = (mask >> PAD_BITS.right_thumb) & 1;
+    const key = `${base.midi}:${down}:${up}`;
+    let cached = ZELDA_CACHE.get(key);
+    if (!cached) {
+      const midi = base.midi + up - down;
+      const pads = new Set<PadId>(base.pads);
+      if (down) pads.add('left_thumb');
+      if (up) pads.add('right_thumb');
+      cached = { name: noteName(midi), midi, pads, tag: '' };
+      ZELDA_CACHE.set(key, cached);
+    }
+    return cached;
+  }
+  return BY_MASK.get(mask & 0xfff) ?? null;
 }
 
 export function primaryFingering(midi: number, mode: FingeringMode = 'hori'): Fingering | null {
-  const list =
-    mode === 'zelda' ? ZELDA_FINGERINGS : mode === 'piano' ? PIANO_FINGERINGS : FINGERINGS;
+  const list = mode === 'zelda' ? ZELDA_FINGERINGS : FINGERINGS;
   return list.find((f) => f.midi === midi) ?? null;
 }
 

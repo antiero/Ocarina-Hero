@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onDestroy, onMount } from 'svelte';
-	import { noteName, primaryFingering, ZELDA_PADS, type PadId } from '#lib/engine/fingering.ts';
+	import { PAD_BITS, primaryFingering, ZELDA_PADS, type PadId } from '#lib/engine/fingering.ts';
 	import { StageFollower } from '#lib/engine/follow.ts';
 	import { MotifWatcher } from '#lib/engine/motif.ts';
 	import { HORI_BOOK, pitches, stageSettings, validateSong, type Song, type StageSettings } from '#lib/engine/songs.ts';
@@ -10,6 +10,7 @@
 	import Flourish from '#lib/ui/Flourish.svelte';
 	import NoteLane from '#lib/ui/NoteLane.svelte';
 	import Ocarina, { type PadState } from '#lib/ui/Ocarina.svelte';
+	import PlayModes from '#lib/ui/PlayModes.svelte';
 	import Setlist from '#lib/ui/Setlist.svelte';
 	import SongStageSettings from '#lib/ui/SongStageSettings.svelte';
 
@@ -92,8 +93,18 @@
 		});
 	}
 
+	function restartSong() {
+		if (!currentSong) return;
+		watcher?.arm(currentSong.id);
+		follower?.reset();
+		followIndex = 0;
+	}
+
 	const offNote = session.onNote((e) => {
 		if (e.type !== 'on' || !currentSong) return;
+		if (follower && followIndex >= currentPitches.length && e.fingering.midi === currentPitches[0]) {
+			follower.reset();
+		}
 		follower?.played(e.fingering.midi);
 		followIndex = follower?.index ?? 0;
 
@@ -191,6 +202,10 @@
 		if (!f) return {};
 		const out: Partial<Record<PadId, PadState>> = {};
 		for (const p of f.pads) out[p] = 'cover';
+		if (session.settings.fingering === 'zelda') {
+			if ((session.mask & (1 << PAD_BITS.left_thumb)) !== 0) out.left_thumb = 'touch';
+			if ((session.mask & (1 << PAD_BITS.right_thumb)) !== 0) out.right_thumb = 'touch';
+		}
 		return out;
 	});
 
@@ -241,7 +256,22 @@
 		>
 			{session.settings.triggerScope === 'current' ? 'Current' : 'Any'}
 		</button>
-		<button type="button" class="pill" onclick={() => watcher?.arm()}>Arm</button>
+		<button type="button" class="pill" onclick={restartSong} title="Restart" aria-label="Restart">
+			↺
+		</button>
+		<button
+			type="button"
+			class="pill"
+			onclick={() => {
+				watcher?.arm();
+				if (followIndex >= currentPitches.length) {
+					follower?.reset();
+					followIndex = 0;
+				}
+			}}
+		>
+			Arm
+		</button>
 	</header>
 
 	<div class="workspace">
@@ -261,17 +291,22 @@
 				<h1>{currentSong.title}</h1>
 
 				<div class="cue">
-					<div class="huge-note">
-						{#if session.sounding}
-							{noteName(session.sounding.midi)}
-						{:else if nextMidi !== null}
-							{noteName(nextMidi)}
-						{/if}
-					</div>
-					<Ocarina size={220} states={cueStates} {activePads} />
+					<Ocarina
+						size={400}
+						states={cueStates}
+						{activePads}
+						labels={session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
+						playing={session.play}
+					/>
 				</div>
 
-				<NoteLane pitches={currentPitches} index={followIndex} />
+				<NoteLane
+					pitches={currentPitches}
+					index={followIndex}
+					zeldaStaff={session.settings.fingering === 'zelda'}
+				/>
+
+				<PlayModes />
 			</section>
 		{/if}
 	</div>
@@ -339,20 +374,5 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		flex-wrap: wrap;
-		gap: 2.5rem;
-	}
-
-	.huge-note {
-		font-family: var(--font-display), Georgia, serif;
-		font-weight: 800;
-		font-size: clamp(4.5rem, 11vw, 7.5rem);
-		line-height: 1;
-		min-width: 8rem;
-		text-align: center;
-		color: var(--gold-bright);
-		text-shadow:
-			0 3px 0 #000,
-			0 0 36px rgba(243, 210, 122, 0.55);
 	}
 </style>

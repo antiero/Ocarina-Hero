@@ -168,12 +168,38 @@ describe('Performer', () => {
     expect(log()).toEqual(['on C4', 'off C4', 'on F5']);
   });
 
-  it('stops cleanly in zelda + tapToPlay even while left-hand grip pads stay covered', () => {
+  it('stops cleanly in zelda + tapToPlay when note pads release even if bend thumb is held', () => {
     const { p, log } = setup({ tapToPlay: true, fingering: 'zelda' });
-    const grip = maskOf(['left_index', 'left_thumb']);
-    p.frame({ mask: grip | maskOf(['right_thumb']), play: false, t: 0 });
-    expect(log()).toEqual(['on D4']);
-    p.frame({ mask: grip, play: false, t: 20 });
-    expect(log()).toEqual(['on D4', 'off D4']);
+    const thumb = maskOf(['left_thumb']);
+    p.frame({ mask: thumb | maskOf(['right_index']), play: false, t: 0 });
+    expect(log()).toEqual(['on A#4']);
+    p.frame({ mask: thumb, play: false, t: 20 });
+    expect(log()).toEqual(['on A#4', 'off A#4']);
+  });
+
+  it('momentarily bends pitch in zelda mode when - or + is held and released', () => {
+    const { p, log } = setup({ tapToPlay: true, fingering: 'zelda', settleMs: 30 });
+    const y = maskOf(['right_index']);
+    const yUp = maskOf(['right_index', 'right_thumb']);
+    p.frame({ mask: y, play: false, t: 0 });
+    for (let t = 10; t <= 40; t += 10) p.frame({ mask: yUp, play: false, t });
+    for (let t = 50; t <= 80; t += 10) p.frame({ mask: y, play: false, t });
+    expect(log()).toEqual(['on B4', 'on C5', 'off B4', 'on B4', 'off C5']);
+  });
+
+  it('sounds only while PLAY is pressed when tapToPlay is false in zelda mode', () => {
+    const { p, log } = setup({ tapToPlay: false, fingering: 'zelda' });
+    const y = maskOf(['right_index']);
+    p.frame({ mask: y, play: false, t: 0 });
+    expect(log()).toEqual([]);
+    p.frame({ mask: y, play: true, t: 10 });
+    expect(log()).toEqual(['on B4']);
+    // Releasing the pad stops the note even if PLAY stays held
+    p.frame({ mask: 0, play: true, t: 20 });
+    expect(log()).toEqual(['on B4', 'off B4']);
+    p.frame({ mask: y, play: true, t: 30 });
+    expect(log()).toEqual(['on B4', 'off B4', 'on B4']);
+    p.frame({ mask: y, play: false, t: 40 });
+    expect(log()).toEqual(['on B4', 'off B4', 'on B4', 'off B4']);
   });
 });

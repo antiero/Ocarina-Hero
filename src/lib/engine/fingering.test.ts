@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FINGERINGS, PIANO_FINGERINGS, PADS, PAD_BITS, lookup, primaryFingering, noteName, padsFromMask, type PadId } from './fingering';
+import { FINGERINGS, PADS, PAD_BITS, lookup, primaryFingering, noteName, padsFromMask, type PadId } from './fingering';
 
 const maskOf = (pads: PadId[]) => pads.reduce((m, p) => m | (1 << PAD_BITS[p]), 0);
 const byName = (name: string, midi: number) => FINGERINGS.find((f) => f.name === name && f.midi === midi)!;
@@ -42,22 +42,17 @@ describe('fingering table', () => {
     expect(noteName(58)).toBe('A#3');
   });
 
-  it('supports piano 1-finger scale with small_left sharp modifier', () => {
-    expect(PIANO_FINGERINGS.length).toBe(19);
-    // Right hand 1-5 = D4, F4, A4, B4, D5 (the 5 Zelda book notes)
-    expect(lookup(maskOf(['right_thumb']), 'piano')?.midi).toBe(62);
-    expect(lookup(maskOf(['right_index']), 'piano')?.midi).toBe(65);
-    expect(lookup(maskOf(['right_middle']), 'piano')?.midi).toBe(69);
-    expect(lookup(maskOf(['right_ring']), 'piano')?.midi).toBe(71);
-    expect(lookup(maskOf(['right_pinky']), 'piano')?.midi).toBe(74);
-    expect(lookup(maskOf(['small_left', 'right_thumb']), 'piano')?.midi).toBe(63);
-    expect(primaryFingering(74, 'piano')?.pads).toEqual(new Set(['right_pinky']));
-  });
-
-  it('supports zelda 5-button mode and ignores left-hand grip pads', () => {
-    expect(lookup(maskOf(['right_thumb']), 'zelda')?.midi).toBe(62);
-    expect(lookup(maskOf(['left_index', 'left_thumb', 'right_thumb']), 'zelda')?.midi).toBe(62);
-    expect(lookup(maskOf(['right_pinky']), 'zelda')?.midi).toBe(74);
-    expect(primaryFingering(69, 'zelda')?.pads).toEqual(new Set(['right_middle']));
+  it('supports zelda Switch 2 mirrored mapping with -/+ pitch bends', () => {
+    // L = D4 (62), R = F4 (65), A = A4 (69), Y = B4 (71), X = D5 (74)
+    expect(lookup(maskOf(['small_left']), 'zelda')?.midi).toBe(62);
+    expect(lookup(maskOf(['small_right']), 'zelda')?.midi).toBe(62);
+    expect(lookup(maskOf(['left_pinky']), 'zelda')?.midi).toBe(65);
+    expect(lookup(maskOf(['right_ring']), 'zelda')?.midi).toBe(69);
+    expect(lookup(maskOf(['left_index']), 'zelda')?.midi).toBe(71);
+    expect(lookup(maskOf(['right_middle']), 'zelda')?.midi).toBe(74);
+    // - (left_thumb) bends down -1, + (right_thumb) bends up +1
+    expect(lookup(maskOf(['left_index', 'left_thumb']), 'zelda')?.midi).toBe(70);
+    expect(lookup(maskOf(['right_index', 'right_thumb']), 'zelda')?.midi).toBe(72);
+    expect(primaryFingering(69, 'zelda')?.pads).toEqual(new Set(['left_ring', 'right_ring']));
   });
 });

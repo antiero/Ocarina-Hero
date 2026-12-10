@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { onDestroy } from 'svelte';
-	import { noteName, PADS, ZELDA_PADS } from '#lib/engine/fingering.ts';
+	import { PADS, ZELDA_PADS } from '#lib/engine/fingering.ts';
 	import { markLearned, padStates, PracticeRun } from '#lib/engine/practice.ts';
 	import { pitches, REST } from '#lib/engine/songs.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import NoteLane from '#lib/ui/NoteLane.svelte';
 	import Ocarina from '#lib/ui/Ocarina.svelte';
+	import PlayModes from '#lib/ui/PlayModes.svelte';
 	import Sparkle from '#lib/ui/Sparkle.svelte';
 	import type { PageData } from './$types';
 
@@ -73,7 +74,7 @@
 	const states = $derived.by(() => {
 		if (!target) return {};
 		const raw = padStates(target, session.mask, session.settings.fingering);
-		const out: Partial<Record<(typeof PADS)[number], 'cover' | 'ok' | 'need' | 'lift'>> = {};
+		const out: Partial<Record<(typeof PADS)[number], 'cover' | 'ok' | 'need' | 'lift' | 'touch'>> = {};
 		for (const p of PADS) {
 			const v = raw[p];
 			if (v) out[p] = v;
@@ -135,20 +136,22 @@
 			{/if}
 		</header>
 
-		<NoteLane pitches={activePitches} {index} />
+		<NoteLane
+			pitches={activePitches}
+			{index}
+			zeldaStaff={session.settings.fingering === 'zelda'}
+		/>
 
 		<section class="stage">
 			<div class="ocarina-wrap">
-				<Ocarina size={320} {states} {activePads} />
+				<Ocarina
+					size={440}
+					{states}
+					{activePads}
+					labels={session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
+					playing={session.play}
+				/>
 				<Sparkle active={justLearned} />
-			</div>
-
-			<div class="readout">
-				{#if target}
-					<div class="bignote">{noteName(target.midi)}</div>
-				{:else if done}
-					<div class="bignote">{clean ? '✦' : '↺'}</div>
-				{/if}
 			</div>
 		</section>
 
@@ -167,6 +170,8 @@
 			</button>
 			<a class="icon-btn" href={resolve('/songbook')} title="Songbook" aria-label="Songbook">←</a>
 		</nav>
+
+		<PlayModes />
 	</main>
 {/if}
 
@@ -226,22 +231,8 @@
 
 	.ocarina-wrap {
 		position: relative;
-	}
-
-	.readout {
-		min-width: 7rem;
-		text-align: center;
-	}
-
-	.bignote {
-		font-family: var(--font-display), Georgia, serif;
-		font-weight: 800;
-		font-size: clamp(3rem, 7vw, 4.75rem);
-		line-height: 1;
-		color: var(--gold-bright);
-		text-shadow:
-			0 2px 0 #000,
-			0 0 24px rgba(243, 210, 122, 0.45);
+		display: flex;
+		justify-content: center;
 	}
 
 
