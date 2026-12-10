@@ -17,6 +17,14 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 - **MIDI out:** route notes to Ableton, Logic, GarageBand or hardware synths. It keeps playing when the browser is in the background.
 - **Offline-friendly:** fonts, sounds and saved songs all live in your browser. Nothing is sent anywhere.
 
+## Connecting the Ocarina
+
+The USB-C port is hidden **inside the battery compartment** on the back of the ocarina. Remove the battery cover and you'll find the port at the pointed end, next to the battery springs. Plug a data-capable USB-C cable into it, then click **Connect** in Ocarina Hero. You don't need batteries in it to use Ocarina Hero; USB powers the controls.
+
+| USB-C port in the battery compartment | Cable connected |
+| --- | --- |
+| ![USB-C port at the pointed end of the open battery compartment](docs/hardware/usb-c-port-closeup.webp) | ![Ocarina from the back with a USB-C cable plugged into the battery compartment](docs/hardware/usb-c-cable-connected.webp) |
+
 ## Screenshots
 
 | Home | Songbook |
@@ -95,6 +103,7 @@ Yes. Note detection is driven directly by incoming HID `inputreport` events and 
 - Enabling **Tap** lets any covered note pad sound immediately without holding the mouthpiece `PLAY` button.
 
 ### My ocarina doesn't show up in Chrome's device picker—what should I check?
+- Check the cable is in the USB-C port inside the battery compartment (see [Connecting the Ocarina](#connecting-the-ocarina)).
 - Use a **data-capable USB-C cable** (some charging cables are power-only).
 - Plug the ocarina in normally without holding `PLAY`.
 - Close any other app or script (`hidapi` / Python tools) that may have claimed the HID interface.
