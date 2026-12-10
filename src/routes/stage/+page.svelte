@@ -4,7 +4,7 @@
 	import { PAD_BITS, primaryFingering, ZELDA_PADS, type PadId } from '#lib/engine/fingering.ts';
 	import { StageFollower } from '#lib/engine/follow.ts';
 	import { MotifWatcher } from '#lib/engine/motif.ts';
-	import { HORI_BOOK, pitches, stageSettings, validateSong, type Song, type StageSettings } from '#lib/engine/songs.ts';
+	import { HORI_BOOK, pitches, REST, stageSettings, validateSong, type Song, type StageSettings } from '#lib/engine/songs.ts';
 	import { KEYS, load, save } from '#lib/engine/store.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Flourish from '#lib/ui/Flourish.svelte';
@@ -68,8 +68,17 @@
 		);
 	}
 
+	let previewTimers: ReturnType<typeof setTimeout>[] = [];
+
+	function stopPreview() {
+		for (const id of previewTimers) clearTimeout(id);
+		previewTimers = [];
+		session.voice.stop();
+	}
+
 	function activateSong(idx: number) {
 		if (setlist.length === 0) return;
+		stopPreview();
 		currentIndex = ((idx % setlist.length) + setlist.length) % setlist.length;
 		const song = setlist[currentIndex];
 		const cfg = effectiveStage(song);
@@ -98,6 +107,27 @@
 		watcher?.arm(currentSong.id);
 		follower?.reset();
 		followIndex = 0;
+	}
+
+	async function listenSong() {
+		if (!currentSong) return;
+		stopPreview();
+		await session.voice.resume();
+		const secPerBeat = 60 / currentSong.bpm;
+		let t = 0;
+		for (const n of currentSong.notes) {
+			const dur = n.beats * secPerBeat;
+			if (n.midi !== REST) {
+				const midi = n.midi;
+				const playDur = Math.max(0.08, dur * 0.88);
+				previewTimers.push(
+					setTimeout(() => {
+						session.voice.playAt(midi, 0, playDur);
+					}, t * 1000)
+				);
+			}
+			t += dur;
+		}
 	}
 
 	const offNote = session.onNote((e) => {
@@ -188,6 +218,7 @@
 
 	onDestroy(() => {
 		offNote();
+		stopPreview();
 		clearTimeout(flourishTimer);
 		session.setSongContext(null);
 	});
@@ -249,28 +280,26 @@
 		<button
 			type="button"
 			class="pill"
-			onclick={() =>
-				session.update({
-					triggerScope: session.settings.triggerScope === 'current' ? 'any' : 'current'
-				})}
+			onclick={restartSong}
+			title="Restart song and re-arm its completion cue"
+			aria-label="Restart"
 		>
-			{session.settings.triggerScope === 'current' ? 'Current' : 'Any'}
-		</button>
-		<button type="button" class="pill" onclick={restartSong} title="Restart" aria-label="Restart">
-			↺
+			↺ Restart
 		</button>
 		<button
 			type="button"
 			class="pill"
-			onclick={() => {
-				watcher?.arm();
-				if (followIndex >= currentPitches.length) {
-					follower?.reset();
-					followIndex = 0;
-				}
-			}}
+			class:active={session.settings.triggerScope === 'any'}
+			aria-pressed={session.settings.triggerScope === 'any'}
+			title={session.settings.triggerScope === 'any'
+				? 'Listening for any song in the setlist (click for current song only)'
+				: 'Listening for the selected song only (click to listen for any song)'}
+			onclick={() =>
+				session.update({
+					triggerScope: session.settings.triggerScope === 'any' ? 'current' : 'any'
+				})}
 		>
-			Arm
+			Listen
 		</button>
 	</header>
 
@@ -288,7 +317,20 @@
 			/>
 
 			<section class="centre">
-				<h1>{currentSong.title}</h1>
+				<div class="title-row">
+					<h1>{currentSong.title}</h1>
+					<button
+						type="button"
+						class="play-preview"
+						onclick={listenSong}
+						title="Play preview"
+						aria-label="Play preview"
+					>
+						<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+							<polygon points="5.5,3 13.5,8 5.5,13" />
+						</svg>
+					</button>
+				</div>
 
 				<div class="cue">
 					<Ocarina
@@ -339,10 +381,20 @@
 		font-size: 0.8rem;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: var(--gold-bright);
+		color: var(--muted);
 		background: rgba(36, 25, 10, 0.78);
-		border: 1px solid rgba(233, 196, 106, 0.42);
+		border: 1.5px solid rgba(233, 196, 106, 0.3);
 		cursor: pointer;
+		transition:
+			border-color 150ms ease,
+			box-shadow 150ms ease,
+			color 150ms ease;
+	}
+
+	.pill.active {
+		color: var(--gold-bright);
+		border-color: var(--gold-bright);
+		box-shadow: 0 0 14px rgba(243, 210, 122, 0.4);
 	}
 
 	.workspace {
@@ -359,6 +411,37 @@
 		align-items: center;
 		justify-content: center;
 		gap: 2rem;
+	}
+
+	.title-row {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.85rem;
+	}
+
+	.play-preview {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.3rem;
+		height: 2.3rem;
+		padding: 0;
+		border-radius: 50%;
+		color: var(--gold-bright);
+		background: rgba(36, 25, 10, 0.82);
+		border: 1.5px solid rgba(233, 196, 106, 0.48);
+		cursor: pointer;
+		transition:
+			border-color 150ms ease,
+			box-shadow 150ms ease,
+			transform 150ms ease;
+	}
+
+	.play-preview:hover {
+		border-color: var(--gold-bright);
+		box-shadow: 0 0 14px rgba(243, 210, 122, 0.35);
+		transform: scale(1.06);
 	}
 
 	h1 {

@@ -20,7 +20,7 @@ describe('settings', () => {
 			voiceOn: true,
 			volume: 0.8,
 			triggerChannel: 16,
-			triggerScope: 'current',
+			triggerScope: 'any',
 			pedal: null
 		});
 	});

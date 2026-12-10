@@ -63,7 +63,18 @@
 		}
 	});
 
-	onDestroy(() => offNote());
+	let previewTimers: ReturnType<typeof setTimeout>[] = [];
+
+	function stopPreview() {
+		for (const id of previewTimers) clearTimeout(id);
+		previewTimers = [];
+		session.voice.stop();
+	}
+
+	onDestroy(() => {
+		offNote();
+		stopPreview();
+	});
 
 	const target = $derived.by(() => {
 		void index;
@@ -96,13 +107,20 @@
 	async function listen() {
 		const song = data.song;
 		if (!song) return;
+		stopPreview();
 		await session.voice.resume();
 		const secPerBeat = 60 / song.bpm;
 		let t = 0;
 		for (const n of song.notes) {
 			const dur = n.beats * secPerBeat;
 			if (n.midi !== REST) {
-				session.voice.playAt(n.midi, t, Math.max(0.08, dur * 0.88));
+				const midi = n.midi;
+				const playDur = Math.max(0.08, dur * 0.88);
+				previewTimers.push(
+					setTimeout(() => {
+						session.voice.playAt(midi, 0, playDur);
+					}, t * 1000)
+				);
 			}
 			t += dur;
 		}

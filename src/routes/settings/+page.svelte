@@ -83,7 +83,9 @@
 				</select>
 			</label>
 			{#if outputs.length === 0}
-				<p class="tip">Enable IAC Driver in Audio MIDI Setup</p>
+				<p class="tip">
+					Connect a MIDI device or enable a virtual bus (IAC Driver on macOS, loopMIDI on Windows).
+				</p>
 			{/if}
 			<label class="row">
 				<span>Channel</span>

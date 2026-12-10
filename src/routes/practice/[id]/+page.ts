@@ -1,6 +1,9 @@
 import { HORI_BOOK, validateSong, type Song } from '#lib/engine/songs.ts';
 import { KEYS, load as loadStore } from '#lib/engine/store.ts';
-import type { PageLoad } from './$types';
+import type { EntryGenerator, PageLoad } from './$types';
+
+// Built-in songs get their own page; user songs fall back to 404.html.
+export const entries: EntryGenerator = () => HORI_BOOK.map((s) => ({ id: s.id }));
 
 function loadMySongs(): Song[] {
 	const raw = loadStore<unknown[]>(KEYS.mySongs, [], Array.isArray);

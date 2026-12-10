@@ -97,14 +97,16 @@ export function createMidiOut(nav: Navigator = globalThis.navigator): MidiOut {
       notify();
     },
     async enable() {
-      if (!supported || access) return;
-      try {
-        access = await nav.requestMIDIAccess();
-      } catch (err) {
-        console.warn('MIDI access failed', err);
-        return;
+      if (!supported) return;
+      if (!access) {
+        try {
+          access = await nav.requestMIDIAccess();
+        } catch (err) {
+          console.warn('MIDI access failed', err);
+          return;
+        }
+        access.addEventListener('statechange', onStateChange);
       }
-      access.addEventListener('statechange', onStateChange);
       const id = remembered();
       port = (id !== null ? find(id) : null) ?? null;
       if (!port) {

@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	voiceOn: true,
 	volume: 0.8,
 	triggerChannel: 16,
-	triggerScope: 'current',
+	triggerScope: 'any',
 	pedal: null
 };
 
