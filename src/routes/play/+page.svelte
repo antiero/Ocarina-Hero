@@ -51,8 +51,10 @@
 			size={440}
 			states={padStates}
 			{activePads}
-			labels={session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
+			labels={session.showKeys ? 'keys' : session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
 			playing={session.play}
+			interactive
+			oninput={(m, p) => session.setTouchInput(m, p)}
 		/>
 	</div>
 
@@ -180,5 +182,13 @@
 		color: var(--gold-bright);
 		border-color: var(--gold-bright);
 		box-shadow: 0 0 14px rgba(243, 210, 122, 0.4);
+	}
+
+	@media (pointer: coarse) {
+		.icon-btn,
+		.voice-btn {
+			min-width: 44px;
+			min-height: 44px;
+		}
 	}
 </style>

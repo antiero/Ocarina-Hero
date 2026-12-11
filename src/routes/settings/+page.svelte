@@ -232,7 +232,14 @@
 		<section class="panel">
 			<h2>Pads</h2>
 			<div class="pads-preview">
-				<Ocarina size={220} states={padStates} />
+				<Ocarina
+					size={220}
+					states={padStates}
+					labels={session.showKeys ? 'keys' : session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
+					playing={session.play}
+					interactive
+					oninput={(m, p) => session.setTouchInput(m, p)}
+				/>
 			</div>
 		</section>
 

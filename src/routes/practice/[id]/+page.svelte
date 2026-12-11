@@ -166,8 +166,10 @@
 					size={440}
 					{states}
 					{activePads}
-					labels={session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
+					labels={session.showKeys ? 'keys' : session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
 					playing={session.play}
+					interactive
+					oninput={(m, p) => session.setTouchInput(m, p)}
 				/>
 				<Sparkle active={justLearned} />
 			</div>

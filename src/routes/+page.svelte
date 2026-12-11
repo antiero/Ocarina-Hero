@@ -21,15 +21,26 @@
 	<h1>Ocarina Hero</h1>
 
 	<div class="hero-ocarina" class:playing={session.play}>
-		<Ocarina size={360} states={padStates} />
+		<Ocarina
+			size={360}
+			states={padStates}
+			labels={session.showKeys ? 'keys' : 'finger'}
+			playing={session.play}
+			interactive
+			oninput={(m, p) => session.setTouchInput(m, p)}
+		/>
 	</div>
 
 	{#if session.hid === 'unsupported'}
 		<p class="unsupported" role="status">
-			Please use a browser with WebHID + WebMIDI support.
-			e.g. Chrome, Edge, Opera, Brave
+			Please use a browser with WebHID + WebMIDI support for USB ocarina.
+			You can still play with touch or keyboard below.
 		</p>
-		<a class="choice" href={resolve('/songbook')}>Songbook</a>
+		<nav class="choices" aria-label="Modes">
+			<a class="choice" href={resolve('/songbook')}>Songbook</a>
+			<a class="choice" href={resolve('/play')}>Play</a>
+			<a class="choice" href={resolve('/stage')}>Stage</a>
+		</nav>
 	{:else if session.hid !== 'connected'}
 		<button type="button" class="connect-btn" onclick={() => session.connect()}>
 			Connect your ocarina
@@ -51,7 +62,11 @@
 				</p>
 			</div>
 		</details>
-		<a class="browse-link" href={resolve('/songbook')}>Songbook</a>
+		<nav class="choices" aria-label="Modes">
+			<a class="choice" href={resolve('/songbook')}>Songbook</a>
+			<a class="choice" href={resolve('/play')}>Play</a>
+			<a class="choice" href={resolve('/stage')}>Stage</a>
+		</nav>
 	{:else}
 		<nav class="choices" aria-label="Modes">
 			<a class="choice" href={resolve('/songbook')}>Songbook</a>
@@ -177,20 +192,6 @@
 		font-size: 0.92rem;
 		line-height: 1.45;
 		color: var(--parch);
-	}
-
-	.browse-link {
-		font-family: var(--font-display), Georgia, serif;
-		font-size: 0.9rem;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
-		text-decoration: none;
-		color: var(--muted);
-		transition: color 150ms ease;
-	}
-
-	.browse-link:hover {
-		color: var(--gold-bright);
 	}
 
 	.choices {

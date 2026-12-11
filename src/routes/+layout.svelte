@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
+	import { createKeyboardController } from '#lib/engine/keyboard.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import StatusBar from '#lib/ui/StatusBar.svelte';
 	import TempleBackdrop from '#lib/ui/TempleBackdrop.svelte';
@@ -11,20 +12,45 @@
 	onMount(() => {
 		session.reconnect().catch(() => {});
 
+		const keyboard = createKeyboardController((mask, play) => {
+			session.setKeyboardInput(mask, play);
+		});
+
 		const unlock = () => {
 			session.voice.resume().catch(() => {});
 		};
+		const onKeyDown = (e: KeyboardEvent) => {
+			unlock();
+			keyboard.handleKeyDown(e);
+		};
+		const onKeyUp = (e: KeyboardEvent) => {
+			keyboard.handleKeyUp(e);
+		};
+		const onBlur = () => {
+			keyboard.clear();
+		};
+		const onVisibilityChange = () => {
+			if (document.hidden) keyboard.clear();
+		};
 		const onPageHide = () => {
+			keyboard.clear();
 			session.panic();
 		};
 
 		window.addEventListener('pointerdown', unlock, { passive: true });
-		window.addEventListener('keydown', unlock, { passive: true });
+		window.addEventListener('keydown', onKeyDown);
+		window.addEventListener('keyup', onKeyUp);
+		window.addEventListener('blur', onBlur);
+		document.addEventListener('visibilitychange', onVisibilityChange);
 		window.addEventListener('pagehide', onPageHide);
 
 		return () => {
+			keyboard.clear();
 			window.removeEventListener('pointerdown', unlock);
-			window.removeEventListener('keydown', unlock);
+			window.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('keyup', onKeyUp);
+			window.removeEventListener('blur', onBlur);
+			document.removeEventListener('visibilitychange', onVisibilityChange);
 			window.removeEventListener('pagehide', onPageHide);
 		};
 	});
