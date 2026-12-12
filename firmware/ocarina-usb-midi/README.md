@@ -1,6 +1,17 @@
 # HORI Electric Ocarina of Time (`NSX-261`) — Custom USB-MIDI Firmware
 
-Class-compliant **USB-MIDI 1.0** firmware and native macOS RAM loader/tools for the **HORI Electric Ocarina of Time (`NSX-261`)**, converting the instrument into a plug-and-play USB-MIDI controller (`Ocarina USB-MIDI`, VID `0x0F0D` / PID `0x0303`).
+Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, choose **Ocarina USB-MIDI** as the track input. No browser or batteries are needed for this setup.
+
+> **Before you install**
+>
+> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. There is no public installer or bundled vendor kit. [Check what you need](guides/install.md) before changing the device.
+
+| What you want to do | Guide |
+| --- | --- |
+| Use Ocarina Hero with the original firmware | [Connect over WebHID](../../README.md#connecting-the-ocarina) |
+| Back up and try the new firmware until unplugged | [Mac setup and temporary test](guides/mac.md) |
+| Keep the new firmware after unplugging | [Permanent installation on Windows](guides/windows.md) |
+| Check the result or return to HORI firmware | [First play and recovery](guides/recovery.md) |
 
 ## Features & Play Modes
 
@@ -77,40 +88,8 @@ The music build also needs Node.js 24 and the private unpacked 0.77 application 
 - `tools/` — `mac_run_probe.py` (RAM loader), `mac_load_helper.py` (read-only flash identify/backup), `check_r1.py`, `jl_flash_inspect.py` (offline flash-dump checker), `flash-from-share.ps1`, `ocarina_midi_control.html`, `midi_pad_mapper.html`
 - `tools/debug/` — bring-up/diagnostic scripts from the enumeration investigation
 
-## Native macOS build and RAM test
-
-1. **Build the RAM image (`0x101600`):**
-   ```bash
-   python3 firmware/ocarina-usb-midi/sdk-midi/build.py --ram
-   python3 firmware/ocarina-usb-midi/tools/check_r1.py firmware/ocarina-usb-midi/sdk-midi/build-ram/probe.elf
-   ```
-2. **Enter `UC03 UBOOT1.00` bootloader:**
-   Unplug USB, hold `PLAY`, plug USB in, then release `PLAY` (keep fingers off the 12 touch pads while launching so the touch IC calibrates cleanly).
-3. **Upload & run directly in RAM (no flash writes):**
-   ```bash
-   sudo python3 firmware/ocarina-usb-midi/tools/mac_run_probe.py --run
-   ```
-4. **Control & visualize in Chrome:**
-   Open [`firmware/ocarina-usb-midi/tools/ocarina_midi_control.html`](./tools/ocarina_midi_control.html) and click **Connect Ocarina**.
-
----
-
-## Permanent install (SPI flash)
+## Hardware test history
 
 The earlier MIDI-only switch build was installed successfully. The speaker and Song Mode build was tested in RAM on 12 December 2026. The player confirmed audible playback and the MIDI capture contained complete performances of Song of Storms and Zelda’s Lullaby from individual taps. The Song Mode flash image (SHA-256 prefix `2f8ad1d5`) was installed on the same device. After a normal USB reconnect it enumerated as Ocarina USB-MIDI and sent Serenade of Water with matching note releases. Recorded quarter-note intervals were about 0.83 seconds versus 0.67 seconds expected at 90 bpm. Moving the code to SRAM alone still gave 72.46 bpm. The revised build (`e7d8539a`) shortens the touch bus delay and services the DAC between bytes while SCL is low. After installation and a normal USB restart, Zelda’s Lullaby measured 90.38 bpm from first to last note onset. The player confirmed the speed correction.
 
 To check timing, send CC 105 value 127 on channel 1. Channel 16 returns CC 106 and 107 (low and high seven bits of the cumulative 32-frame block count) and CC 108 (empty buffer observations modulo 128) about every 100 ms. Send CC 105 value 0 to stop. The stream defaults to off.
-
-The flash image enumerates as `Ocarina USB-MIDI` on a normal plug-in (no RAM loader needed) and keeps **hold PLAY while plugging in** as the bootloader/recovery path (`check_play_bootloader()` on `PB2`).
-
-1. **Build** (no `--ram`): `python3 firmware/ocarina-usb-midi/sdk-midi/build.py` → `sdk-midi/build/probe.bin` (a raw image linked at `0x04000100`, same format as the stock `app.bin`). Run `tools/check_r1.py sdk-midi/build/probe.elf`.
-2. **Back up first** (read-only): `sudo python3 tools/mac_load_helper.py --load-helper --backup-flash`. Keep the 512 KiB dump private; do not commit it.
-3. **Enter the bootloader:** unplug, hold `PLAY`, plug in, release (`UACDemoV1.0`). Attach it to a Windows VM.
-4. **Flash with the vendor tool** (Windows, from a local copy, not a network share), with `app.bin` = the built `probe.bin`:
-   `isd_download.exe -tonorflash -dev uc03 -boot 0x101600 -div8 -wait 300 -otp usbboot.bin -uboot uboot.boot -app app.bin -res dir_eq -key chipkey.key`
-   Success prints `Online flash id: 856013` … `Download completed.` ([`tools/flash-from-share.ps1`](./tools/flash-from-share.ps1) automates the copy and SHA-256 check.)
-5. **Unplug and replug without PLAY.** `Ocarina USB-MIDI` should appear.
-
-**Recovery:** hold `PLAY` while plugging in → `UACDemoV1.0`, then restore stock with the vendor 0.77 updater.
-
-Native macOS flash programming is **not** implemented; macOS tools are RAM-load and read-only.

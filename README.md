@@ -17,6 +17,16 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 - **MIDI out:** route notes to Ableton, Logic, GarageBand or hardware synths. It keeps playing when the browser is in the background.
 - **Offline-friendly:** fonts, sounds and saved songs all live in your browser. Nothing is sent anywhere.
 
+## Optional custom firmware
+
+**You can play Ocarina Hero with the original HORI firmware.** Keep it if you want the browser to read individual pads over WebHID.
+
+The [custom USB-MIDI firmware](firmware/ocarina-usb-midi/README.md) lets the NSX-261 play through its own speaker on USB power and send notes directly to a DAW. Auto plays Zelda 5. Free plays one of twelve songs with a single tap.
+
+[Check installation requirements](firmware/ocarina-usb-midi/guides/install.md) · [Try it temporarily](firmware/ocarina-usb-midi/guides/mac.md) · [Recovery](firmware/ocarina-usb-midi/guides/recovery.md)
+
+This is an experimental source build. The public repository has no ready-to-install package. The tested installation uses private vendor files, an Apple silicon Mac and Windows.
+
 ## Connecting the Ocarina
 
 The USB-C port is hidden **inside the battery compartment** on the back of the ocarina. Remove the battery cover and you'll find the port at the pointed end, next to the battery springs. Plug a data-capable USB-C cable into it, then click **Connect** in Ocarina Hero. You don't need batteries in it to use Ocarina Hero; USB powers the controls.
@@ -37,7 +47,7 @@ The USB-C port is hidden **inside the battery compartment** on the back of the o
 
 ---
 
-## The HORI Ocarina as a USB HID Device
+## The original HORI firmware as a USB HID device
 
 ### What is HID?
 **HID (Human Interface Device)** is a standard USB device class used by keyboards, mice, and game controllers. Instead of acting as a USB MIDI class device, the HORI NSX-261 enumerates over USB-C as a **PS4-style HID gamepad**:
@@ -89,7 +99,7 @@ WebHID strips the report ID (`1`) from `event.data`, leaving a **63-byte** `Data
 ## FAQ
 
 ### If I connect the HORI Ocarina via USB, can I still make sound with it?
-**Not through the ocarina's built-in speaker**—the internal synthesizer and speaker require battery power. However, over USB-C it sends live HID reports, which websites like Ocarina Hero can read via **WebHID** to play built-in Web Audio ocarina voices and send **Web MIDI** notes to DAWs or hardware synths.
+With HORI 0.77, you can use USB to play through the browser or a MIDI instrument. The [custom firmware](firmware/ocarina-usb-midi/guides/install.md) also plays through the built-in speaker on USB power alone.
 
 ### Which browsers are supported?
 Desktop **Chrome, Edge, Opera, and Brave** (Chromium-based browsers that support WebHID and Web MIDI). Safari and Firefox do not support WebHID, though you can still browse the Songbook there.
@@ -103,6 +113,7 @@ Yes. Note detection is driven directly by incoming HID `inputreport` events and 
 - Enabling **Tap** lets any covered note pad sound immediately without holding the mouthpiece `PLAY` button.
 
 ### My ocarina doesn't show up in Chrome's device picker—what should I check?
+- With custom firmware, choose **Settings → MIDI → Input → Ocarina USB-MIDI** instead of the HID picker.
 - Check the cable is in the USB-C port inside the battery compartment (see [Connecting the Ocarina](#connecting-the-ocarina)).
 - Use a **data-capable USB-C cable** (some charging cables are power-only).
 - Plug the ocarina in normally without holding `PLAY`.

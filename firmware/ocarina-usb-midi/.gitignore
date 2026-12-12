@@ -1,0 +1,5 @@
+# Local USB backups and vendor files used by the installation guides
+/captures/
+/isd/
+/.venv/
+/diagnostics/
