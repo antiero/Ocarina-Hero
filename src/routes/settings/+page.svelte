@@ -10,19 +10,28 @@
 
 	let outputs = $state<{ id: string; name: string }[]>([]);
 	let selectedOutput = $state<string>('');
+	let inputs = $state<{ id: string; name: string }[]>([]);
+	let selectedInput = $state<string>('all');
 	let importError = $state<string | null>(null);
 	let fileInput: HTMLInputElement | undefined;
 
-	function refreshOutputs() {
+	function refreshPorts() {
 		outputs = session.midiOut.outputs();
 		if (outputs.length > 0 && !selectedOutput) {
 			selectedOutput = outputs[0].id;
 		}
+		inputs = session.midiIn.inputs();
+		selectedInput = session.midiIn.selected ?? '';
 	}
 
 	onMount(() => {
-		session.enableMidi().then(refreshOutputs).catch(() => {});
-		return session.midiOut.onChange(refreshOutputs);
+		session.enableMidi().then(refreshPorts).catch(() => {});
+		const offOut = session.midiOut.onChange(refreshPorts);
+		const offIn = session.midiIn.onChange(refreshPorts);
+		return () => {
+			offOut();
+			offIn();
+		};
 	});
 
 	const padStates = $derived.by(() => {
@@ -39,6 +48,12 @@
 		const id = (e.currentTarget as HTMLSelectElement).value;
 		selectedOutput = id;
 		session.midiOut.select(id || null);
+	}
+
+	function onSelectInput(e: Event) {
+		const id = (e.currentTarget as HTMLSelectElement).value;
+		selectedInput = id;
+		session.midiIn.select(id || null);
 	}
 
 	function downloadExport() {
@@ -74,6 +89,16 @@
 		<section class="panel">
 			<h2>MIDI</h2>
 			<label class="row">
+				<span>Input</span>
+				<select aria-label="MIDI Input" value={selectedInput} onchange={onSelectInput}>
+					<option value="all">All inputs</option>
+					<option value="">None</option>
+					{#each inputs as inp (inp.id)}
+						<option value={inp.id}>{inp.name}</option>
+					{/each}
+				</select>
+			</label>
+			<label class="row">
 				<span>Output</span>
 				<select aria-label="MIDI Output" value={selectedOutput} onchange={onSelectOutput}>
 					<option value="">None</option>
@@ -82,7 +107,7 @@
 					{/each}
 				</select>
 			</label>
-			{#if outputs.length === 0}
+			{#if outputs.length === 0 && inputs.length === 0}
 				<p class="tip">
 					Connect a MIDI device or enable a virtual bus (IAC Driver on macOS, loopMIDI on Windows).
 				</p>

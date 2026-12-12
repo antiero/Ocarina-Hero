@@ -24,27 +24,40 @@
 		<Ocarina
 			size={360}
 			states={padStates}
-			labels={session.showKeys ? 'keys' : 'finger'}
+			labels={session.showKeys ? 'keys' : session.settings.fingering === 'zelda' ? 'zelda' : 'finger'}
 			playing={session.play}
 			interactive
 			oninput={(m, p) => session.setTouchInput(m, p)}
 		/>
 	</div>
 
+	<nav class="choices" aria-label="Modes">
+		<a class="choice" href={resolve('/songbook')}>Songbook</a>
+		<a class="choice" href={resolve('/play')}>Play</a>
+		<a class="choice" href={resolve('/stage')}>Stage</a>
+	</nav>
+
 	{#if session.hid === 'unsupported'}
 		<p class="unsupported" role="status">
 			Please use a browser with WebHID + WebMIDI support for USB ocarina.
-			You can still play with touch or keyboard below.
+			You can still play with touch, keyboard, or MIDI above.
 		</p>
-		<nav class="choices" aria-label="Modes">
-			<a class="choice" href={resolve('/songbook')}>Songbook</a>
-			<a class="choice" href={resolve('/play')}>Play</a>
-			<a class="choice" href={resolve('/stage')}>Stage</a>
-		</nav>
-	{:else if session.hid !== 'connected'}
-		<button type="button" class="connect-btn" onclick={() => session.connect()}>
-			Connect your ocarina
-		</button>
+		{#if session.midi === 'off'}
+			<button type="button" class="connect-btn secondary" onclick={() => session.enableMidi()}>
+				Enable MIDI
+			</button>
+		{/if}
+	{:else if session.hid !== 'connected' && session.midi !== 'ready'}
+		<div class="connect-row">
+			<button type="button" class="connect-btn" onclick={() => session.connect()}>
+				Connect USB ocarina
+			</button>
+			{#if session.midi === 'off'}
+				<button type="button" class="connect-btn" onclick={() => session.enableMidi()}>
+					Enable MIDI
+				</button>
+			{/if}
+		</div>
 		<details class="port-hint">
 			<summary>Where's the USB-C port?</summary>
 			<div class="port-hint-body">
@@ -62,17 +75,6 @@
 				</p>
 			</div>
 		</details>
-		<nav class="choices" aria-label="Modes">
-			<a class="choice" href={resolve('/songbook')}>Songbook</a>
-			<a class="choice" href={resolve('/play')}>Play</a>
-			<a class="choice" href={resolve('/stage')}>Stage</a>
-		</nav>
-	{:else}
-		<nav class="choices" aria-label="Modes">
-			<a class="choice" href={resolve('/songbook')}>Songbook</a>
-			<a class="choice" href={resolve('/play')}>Play</a>
-			<a class="choice" href={resolve('/stage')}>Stage</a>
-		</nav>
 	{/if}
 </main>
 
@@ -138,9 +140,16 @@
 			transform 160ms ease;
 	}
 
+	.connect-row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.85rem;
+	}
+
 	.connect-btn {
-		font-size: 1.05rem;
-		padding: 0.9rem 2rem;
+		font-size: 0.95rem;
+		padding: 0.75rem 1.5rem;
 	}
 
 	.port-hint {
