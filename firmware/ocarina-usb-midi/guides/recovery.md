@@ -4,7 +4,7 @@
 
 ## Check playback
 
-After a **temporary test**, leave USB connected. After a **permanent install**, unplug once the installer confirms completion, then reconnect without holding PLAY. Keep the pads clear for a few seconds while the sensor settles.
+After a **temporary test**, leave USB connected. After a **permanent install**, unplug once the installer confirms completion, then reconnect without holding the **PLAY button on the mouthpiece**. Keep the pads clear for a few seconds while the sensor settles.
 
 1. Look for **Ocarina USB-MIDI** in your DAW or MIDI monitor. For Ocarina Hero, open **Settings → MIDI → Input** and select **Ocarina USB-MIDI**. Allow MIDI access in the browser. The normal WebHID picker is for HORI firmware.
 2. Set the switch to **Auto**. Tap and release one of the two small pads. You should hear D4 from the instrument and see MIDI note 62 start and stop. If your computer also plays a software instrument, mute that track while checking the speaker.

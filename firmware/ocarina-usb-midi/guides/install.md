@@ -7,7 +7,7 @@ Custom firmware gives you a direct USB MIDI input for a DAW and sound from the o
 | Switch | Custom behaviour |
 | --- | --- |
 | **Auto** | Tap a pad to play a Zelda 5 note. Use the thumbs to shift pitch. |
-| **Free** | Tap one pad to start a song. Press PLAY to stop. [See all twelve pads](../README.md#song-mode). |
+| **Free** | Tap one pad to start a song. Press the mouthpiece button (PLAY) to stop. [See all twelve pads](../README.md#song-mode). |
 
 ## Can I install it today?
 
@@ -30,7 +30,7 @@ Remove the batteries. The USB-C port sits inside the battery compartment at the 
 
 | When connecting USB | What the computer should see |
 | --- | --- |
-| Hold PLAY while connecting, then release | **UACDemoV1.0** in update mode. The tools identify it as UC03 UBOOT1.00. |
+| Hold the **PLAY button on the mouthpiece** while connecting, then release | **UACDemoV1.0** in update mode. The tools identify it as UC03 UBOOT1.00. |
 | Connect normally with HORI 0.77 | A USB gamepad for WebHID |
 | Connect normally after custom installation | **Ocarina USB-MIDI** |
 

@@ -63,7 +63,7 @@ enum Helper {
             reply = try output(helper, [action, input])
         } else {
             guard ["backup", "try", "install", "restore"].contains(action), status() == .update else {
-                throw Problem(description: "Reconnect holding PLAY and release it after plugging in.")
+                throw Problem(description: "Hold the mouthpiece button (PLAY) while reconnecting USB, then release it.")
             }
             _ = checkOcarinaInterface()
             let script = """
@@ -116,12 +116,12 @@ struct Setup: View {
     private var guidance: String {
         if let activity { return activity }
         if connection == .midi && temporary {
-            return "Auto plays Zelda 5. In Free, tap a pad to play a song. Press PLAY to stop."
+            return "Auto plays Zelda 5. In Free, tap a pad to play a song. Press the mouthpiece button to stop."
         }
         if connection == .unavailable { return "Check your USB cable and Mac permissions." }
         if reconnect { return "Unplug for two seconds before the next operation." }
-        if ready { return "Release PLAY and keep the USB cable connected." }
-        return "Hold PLAY while connecting USB, then release it to enter update mode."
+        if ready { return "Release the mouthpiece button (PLAY) and keep USB connected." }
+        return ""
     }
 
     private var header: some View {
@@ -189,7 +189,11 @@ struct Setup: View {
             header
             HStack(spacing: 10) {
                 if busy { ProgressView().controlSize(.small) }
-                Text(guidance).fixedSize(horizontal: false, vertical: true)
+                if guidance.isEmpty {
+                    MouthpieceGuide()
+                } else {
+                    Text(guidance).fixedSize(horizontal: false, vertical: true)
+                }
             }.padding(.horizontal, 5)
             actions
             if backup != nil && verified && !canInstall && !canRestore {
@@ -306,7 +310,7 @@ struct Setup: View {
                     currentPrefix = Data()
                     guard data.count == 64 else { throw CocoaError(.fileReadCorruptFile) }
                     let name = action == "install" ? "Song Mode" : "HORI 0.77"
-                    message = "\(name) verified on flash. Reconnect normally without PLAY to test startup."
+                    message = "\(name) verified on flash. Reconnect without pressing the mouthpiece button."
                 case "export":
                     guard let destination, data.count == 9528 else { throw CocoaError(.fileReadCorruptFile) }
                     try data.write(to: destination, options: .atomic)

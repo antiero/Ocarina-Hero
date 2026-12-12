@@ -65,7 +65,7 @@ If PowerShell shows an error, resolve it before connecting. Review the script be
 ## Write the firmware
 
 1. Keep the same PowerShell window open. Disconnect other update devices and close any HORI updater or Mac USB tools.
-2. Hold **PLAY**, connect USB and release PLAY. In UTM, attach **UACDemoV1.0** to Windows. If Windows asks to format a disk, cancel.
+2. Hold the **PLAY button on the mouthpiece**, connect USB and release PLAY. In UTM, attach **UACDemoV1.0** to Windows. If Windows asks to format a disk, cancel.
 3. Run the following command promptly while the device is still in update mode. **It starts the write immediately.**
 
 ```powershell

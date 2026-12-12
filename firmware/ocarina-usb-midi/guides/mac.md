@@ -42,7 +42,7 @@ Look for `known_incompatible` equal to `[]` and `12 song sequences passed`. The 
 
 Create the folder with `mkdir -p isd`. Place the helper at `isd/uc03loader.bin` inside the current directory. Disconnect other UC03 devices. Close apps using the ocarina. If Windows is running in a VM, keep the USB device attached to macOS.
 
-Prepare the command below. Unplug the ocarina, hold **PLAY**, connect USB, then release PLAY. Run the command promptly. Enter your Mac password only in Terminal if prompted.
+Prepare the command below. Unplug the ocarina, hold the **PLAY button on the mouthpiece**, connect USB, then release PLAY. Run the command promptly. Enter your Mac password only in Terminal if prompted.
 
 ```sh
 sudo "$PWD/.venv/bin/python" tools/mac_load_helper.py --load-helper --backup-flash
