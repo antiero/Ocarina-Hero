@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run a returning RAM diagnostic over the existing bootloader USB connection."""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1]))
 import argparse
 import binascii
 from datetime import datetime, timezone
@@ -59,7 +60,7 @@ def main():
                 print('Stopped at level',level,flush=True);return result.returncode
         print('All selected diagnostic levels passed.',flush=True);return 0
     if not args.run:parser.print_help();return 0
-    root=Path(__file__).resolve().parents[1]
+    root=Path(__file__).resolve().parents[2]
     build=root/('firmware/sdk-midi/build-ping' if args.ping else 'firmware/sdk-midi/build-diagnostic'+str(args.level))
     manifest=json.loads((build/'manifest.json').read_text());image=(build/'probe.bin').read_bytes()
     if manifest.get('mode')!=('ram-ping' if args.ping else 'ram-diagnostic') or manifest.get('entry')!=BASE or manifest.get('size')!=len(image) or not 20<=len(image)<=0x5600 or hashlib.sha256(image).hexdigest()!=manifest.get('sha256'):

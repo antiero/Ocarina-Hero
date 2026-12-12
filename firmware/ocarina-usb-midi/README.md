@@ -42,6 +42,21 @@ Built in [`sdk-midi/main.c`](./sdk-midi/main.c) to match [`ocarinahero.cc`](../.
 
 ---
 
+## Toolchain setup
+
+Builds need these (not in git; the vendor SDK objects are proprietary). Put them in `firmware/ocarina-usb-midi/toolchain/` (symlink is fine) or point `OCARINA_SCRATCH` at the folder:
+
+- `pi32v2-llvm/bin/` — community `pi32v2` clang/lld/objcopy
+- `fw-AD16N/sdk/` — Jieli AD16N SDK headers/Makefile
+- `ocarina_sdk_midi/*.o` — vendor USB/GPIO/OTP objects (`usb`, `usb_phy`, `usb_setup`, `gpio_hw`, `gpio`, `efuse_otp`, `otp`, `icache`)
+- `pi32v2-isa/` — ISA table used by `tools/check_r1.py`
+
+## Layout
+
+- `sdk-midi/` — firmware source and `build.py` (flash image; `--ram` for a RAM test image; `--trace-usb`/`--returning` bring-up modes)
+- `tools/` — `mac_run_probe.py` (RAM loader), `mac_load_helper.py` (read-only flash identify/backup), `check_r1.py`, `flash-from-share.ps1`, `ocarina_midi_control.html`, `midi_pad_mapper.html`
+- `tools/debug/` — bring-up/diagnostic scripts from the enumeration investigation
+
 ## Native macOS Build & Zero-Brick RAM Execution
 
 1. **Build the RAM image (`0x101600`):**

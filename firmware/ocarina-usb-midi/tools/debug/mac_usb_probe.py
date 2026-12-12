@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only USB access check. Never loads code, erases or writes flash."""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1]))
 import argparse
 import struct
 import sys

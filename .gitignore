@@ -14,3 +14,4 @@ vite.config.ts.timestamp-*
 *.pyc
 __pycache__/
 firmware/**/build*/
+firmware/**/toolchain

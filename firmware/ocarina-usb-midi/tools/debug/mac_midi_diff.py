@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Live USB-MIDI I2C (b0, b1, b2, PB5) & note inspector (no sudo required)."""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1]))
 import sys
 import time
 import mido

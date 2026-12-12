@@ -5,6 +5,7 @@ First verifies the mapped bootloader against the reviewed live capture and
 tests recovery without SDK takeover. No flash erase, programming or boot-state
 changes. --inspect-boot compares reads with the original bundled image only.
 """
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1]))
 import argparse
 import binascii
 from datetime import datetime, timezone
@@ -210,7 +211,7 @@ def main():
     modes.add_argument('--bisect-hardware',action='store_true',help='Recovery control, then SIE setup, endpoint setup and short ISR trial; stop on first recovery failure')
     args=parser.parse_args()
     if not (args.run or args.inspect_boot or args.bisect_hardware):parser.print_help();return 0
-    root=Path(__file__).resolve().parents[1]
+    root=Path(__file__).resolve().parents[2]
     boot=(root/'isd/usbboot.bin').read_bytes()
     if len(boot)!=4096 or hashlib.sha256(boot).hexdigest()!=BOOT_SHA256:
         raise RuntimeError('Bundled boot image hash mismatch')

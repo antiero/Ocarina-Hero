@@ -8,7 +8,8 @@ import os
 from pathlib import Path
 import sys
 
-scratch=Path(os.environ.get('OCARINA_SCRATCH','/Users/ant/.gemini/antigravity/brain/e2e30233-6c1a-45df-99fd-6aa87253595d/scratch'))
+scratch=Path(os.environ.get('OCARINA_SCRATCH',Path(__file__).resolve().parents[1]/'toolchain'))
+if not (scratch/'pi32v2-isa').is_dir(): raise SystemExit('pi32v2-isa not found under %s; set OCARINA_SCRATCH (see README)'%scratch)
 reference=scratch/'pi32v2-isa'
 sys.path.insert(0,str(reference))
 from pi32v2isa import elf, table

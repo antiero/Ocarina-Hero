@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run full SDK preflight, then the RAM-only USB enumeration probe."""
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parents[1]))
 import argparse
 import hashlib
 import json
@@ -12,7 +13,7 @@ def main():
     parser.add_argument('--run',action='store_true')
     args=parser.parse_args()
     if not args.run:parser.print_help();return 0
-    root=Path(__file__).resolve().parents[1]
+    root=Path(__file__).resolve().parents[2]
     for directory in ['build-diagnostic7','build-ram']:
         folder=root/'firmware/sdk-midi'/directory
         manifest=json.loads((folder/'manifest.json').read_text())

@@ -1,5 +1,7 @@
-/* Experimental enumeration probe: vendor EP0 engine, polled vendor ISR.
- * No automatic musical output. PLAY recovery is checked before USB setup.
+/* Ocarina USB-MIDI 1.0 firmware (Jieli AD16N / UC03, pi32v2 r1).
+ * Vendor SDK USB device stack, polled (interrupts stay disabled). Reads the
+ * 12-pad touch IC over I2C and sends Zelda-5 tap-to-play or full 12-hole notes.
+ * PLAY recovery (hold PLAY at plug-in) is checked before USB setup in flash builds.
  */
 #include <stdint.h>
 #include <string.h>

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Build the experimental SDK EP0 probe without changing isd/app.bin."""
+"""Build the Ocarina USB-MIDI firmware (flash image, or --ram for a RAM test image)."""
 import argparse, hashlib, json, os, pathlib, re, subprocess
 HERE = pathlib.Path(__file__).resolve().parent
-SCRATCH = pathlib.Path(os.environ.get('OCARINA_SCRATCH', '/Users/ant/.gemini/antigravity/brain/e2e30233-6c1a-45df-99fd-6aa87253595d/scratch'))
+# Toolchain/SDK workspace (not in git): see README "Toolchain setup".
+SCRATCH = pathlib.Path(os.environ.get('OCARINA_SCRATCH', HERE.parent / 'toolchain'))
+if not (SCRATCH / 'pi32v2-llvm/bin').is_dir():
+    raise SystemExit('Toolchain not found at %s. Set OCARINA_SCRATCH or create firmware/ocarina-usb-midi/toolchain (see README).' % SCRATCH)
 SDK = SCRATCH / 'fw-AD16N/sdk'
 BIN = SCRATCH / 'pi32v2-llvm/bin'
 parser=argparse.ArgumentParser(description=__doc__)
@@ -70,7 +73,7 @@ run([BIN/'pi32v2-ld.lld', '--gc-sections', *keep, '-T', HERE/('linker-ram.ld' if
 run([BIN/'pi32v2-objcopy', '-O', 'binary', BUILD/'probe.elf', BUILD/'probe.bin'])
 size=(BUILD/'probe.bin').stat().st_size
 if size > (0x5600 if args.ram else 0x30000): raise SystemExit('Image too large: '+str(size))
-manifest={'file':'probe.bin','size':size,'entry':0x101600 if args.ram else 0x04000100,'sha256':hashlib.sha256((BUILD/'probe.bin').read_bytes()).hexdigest(),'mode':('ram-boot-return' if args.recovery_only else 'ram-usb-trace') if args.trace_usb else ('ram-diagnostic' if args.returning else ('ram' if args.ram else 'flash-candidate')),'diagnostic_level':args.diag_level if args.returning else None,'status':'EXPERIMENTAL: enumeration only, no notes; CPU r1 support unverified'}
+manifest={'file':'probe.bin','size':size,'entry':0x101600 if args.ram else 0x04000100,'sha256':hashlib.sha256((BUILD/'probe.bin').read_bytes()).hexdigest(),'mode':('ram-boot-return' if args.recovery_only else 'ram-usb-trace') if args.trace_usb else ('ram-diagnostic' if args.returning else ('ram' if args.ram else 'flash-candidate')),'diagnostic_level':args.diag_level if args.returning else None,'status':'hardware-verified USB-MIDI firmware (see README)'}
 if args.trace_stop_after: manifest.update(mode='ram-usb-stage',trace_stop_after=args.trace_stop_after)
 (BUILD/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print('Image bytes:', size)
