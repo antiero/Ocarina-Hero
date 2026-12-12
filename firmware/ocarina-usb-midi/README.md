@@ -57,3 +57,21 @@ Built in [`sdk-midi/main.c`](./sdk-midi/main.c) to match [`ocarinahero.cc`](../.
    ```
 4. **Control & visualize in Chrome:**
    Open [`firmware/ocarina-usb-midi/tools/ocarina_midi_control.html`](./tools/ocarina_midi_control.html) and click **Connect Ocarina**.
+
+---
+
+## Permanent Install (SPI flash) — hardware-verified
+
+The flash image enumerates as `Ocarina USB-MIDI` on a normal plug-in (no RAM loader needed) and keeps **hold PLAY while plugging in** as the bootloader/recovery path (`check_play_bootloader()` on `PB2`).
+
+1. **Build** (no `--ram`): `python3 firmware/ocarina-usb-midi/sdk-midi/build.py` → `sdk-midi/build/probe.bin` (a raw image linked at `0x04000100`, same format as the stock `app.bin`). Run `tools/check_r1.py sdk-midi/build/probe.elf`.
+2. **Back up first** (read-only): `sudo python3 tools/mac_load_helper.py --load-helper --backup-flash`. Keep the 512 KiB dump private; do not commit it.
+3. **Enter the bootloader:** unplug, hold `PLAY`, plug in, release (`UACDemoV1.0`). Attach it to a Windows VM.
+4. **Flash with the vendor tool** (Windows, from a local copy, not a network share), with `app.bin` = the built `probe.bin`:
+   `isd_download.exe -tonorflash -dev uc03 -boot 0x101600 -div8 -wait 300 -otp usbboot.bin -uboot uboot.boot -app app.bin -res dir_eq -key chipkey.key`
+   Success prints `Online flash id: 856013` … `Download completed.` ([`tools/flash-from-share.ps1`](./tools/flash-from-share.ps1) automates the copy and SHA-256 check.)
+5. **Unplug and replug without PLAY.** `Ocarina USB-MIDI` should appear.
+
+**Recovery:** hold `PLAY` while plugging in → `UACDemoV1.0`, then restore stock with the vendor 0.77 updater.
+
+Native macOS flash programming is **not** implemented; macOS tools are RAM-load and read-only.
