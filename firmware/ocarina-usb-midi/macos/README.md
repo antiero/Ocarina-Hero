@@ -1,0 +1,45 @@
+# Ocarina MIDI for Mac
+
+Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try Song Mode over USB. **Try Song Mode** lasts until unplugged. **Install Song Mode** and **Restore HORI 0.77** change flash memory permanently.
+
+## Try it
+
+1. Open **Ocarina MIDI**. The packaged app includes its USB tools. You don't need Terminal, Python, Homebrew or Windows to try it.
+2. Download the [official HORI 0.77 updater](https://hori.jp/topics-/update/nsx-261/). Use **Choose updater** to select `NSX-261 update_V077.exe`. The app checks the file locally and reads the pad map and audio filter without running the EXE. Choose it again each time you launch the app.
+3. Remove the batteries, disconnect headphones and use a USB-C data cable. Switch power on. Hold the **PLAY button on the mouthpiece** while connecting, release it and keep the pads clear. Keep the USB device on the Mac if a VM asks.
+4. Choose **Back up**. Allow USB access and approve the macOS administrator prompt. Keep the cable connected until the two reads match. Use **Show in Finder** to locate the private backup in `~/Library/Application Support/Ocarina MIDI/Backups`. It contains whatever is installed now.
+5. Unplug for two seconds and repeat step 3. Choose **Try Song Mode** and approve the prompt. In **Free**, tap a pad to play a song. In **Auto**, play Zelda 5 over MIDI.
+
+If update mode times out, unplug and repeat step 3. If the app rejects the updater, check the model and version. Renaming a different file won't work.
+
+**Save Windows install image** exports the verified application as `song-mode.bin`, equivalent to the flash build's `probe.bin`. It is not a complete update package. [Permanent installation](../guides/windows.md) still needs the separate Windows kit. Keep backups and generated files private.
+
+## Experimental permanent installation and restore
+
+On one NSX-261, the Mac app installed Song Mode over official 0.77, verified the full flash, and booted with working MIDI and speaker playback. After the Mac restore, the same instrument reconnected as HORI ocarina with a USB HID interface. Other devices and interrupted-write recovery remain untested. Keep the [Windows recovery procedure](../guides/recovery.md) available. A failed write can leave the instrument unable to start. This preview supports only the verified NSX-261 0.77 layout and its matching Mac installation. Earlier Windows Song Mode builds have a different partition map. Use HORI’s Windows updater to return those to 0.77 first.
+
+1. Follow steps 1–4 above. The app also recognises the latest backup on launch if it is less than 30 minutes old. The backup must match the current device exactly.
+2. Reconnect holding PLAY, release it and choose **Install Song Mode** for a stock device or **Restore HORI 0.77** for a Mac installation. Check the confirmation carefully.
+3. Keep the Mac awake, plugged into power and connected directly to the ocarina. Approve the administrator prompt. Do not quit, unplug or close the lid during the operation.
+4. Wait for flash verification. Reconnect normally without PLAY. Check MIDI and speaker playback after installation, or the original HORI gamepad after restore. If a write fails, keep the backup and follow the recovery guide. Do not retry blindly.
+
+Restore reinstates the 0.77 application from the official updater and retains the device’s settings. It is not a factory reset or a general backup writer. The app compares two fresh reads against the saved backup, writes three 4 KiB application sectors with the directory last, then compares all 512 KiB. Neither operation writes the boot sectors, settings or calibration areas.
+
+## Build the preview
+
+Start with both [firmware builds](../guides/mac.md) in `../sdk-midi/build-ram` and `../sdk-midi/build`. The release hashes in `release.py` must match. Use Xcode, XcodeGen, Homebrew libusb and framework Python 3.12 with PyInstaller 6.12 and PyUSB 1.2.1. From this directory run
+
+```sh
+python3.12 -m pip install --target build/deps setuptools==80.10.2
+export OCARINA_SCRATCH="/path/to/directory-containing-fw-AD16N"
+export HORI_UPDATER="$HOME/Downloads/NSX-261 update_V077.exe"
+./build-preview.sh
+```
+
+Tested SDK revision was `86e63460d9254c6a07bc3782d48f48b54d9ef76f`. The script removes both HORI tables from the templates, bundles the SDK reader and checks the extracted ZIP, including libusb loading and image reconstruction. These tests do not access an instrument.
+
+## Direct distribution
+
+The default build uses an ad hoc signature for local testing. For a Developer ID build, set `OCARINA_SIGN_ID` to a Developer ID Application identity and run `./build-preview.sh`. The helper, embedded libraries and app must use the same team. Set `NOTARY_PROFILE` to a notarytool Keychain profile, then run `./notarize.sh` to upload the signed preview to Apple. It staples the ticket, checks Gatekeeper and runs the tests against the extracted release ZIP. Publish only the versioned ZIP, never the intermediate preview archive.
+
+Review redistribution rights for the SDK components and song content, the privileged helper and signed hardware operation before public distribution. The Mac app is independent of HORI and Nintendo.

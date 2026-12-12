@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only UC03 ROM protocol check; no loader upload or flash commands."""
 import argparse
+from contextlib import nullcontext
 import binascii
 import hashlib
 import json
@@ -8,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import struct
 import sys
+import time
 import usb.core
 import usb.util
 from usb.backend import libusb1
@@ -22,6 +24,18 @@ def decode_mengli(data):
         result[i] ^= crc & 0xff
     return bytes(result)
 
+def boot_device():
+    library = Path(getattr(sys, '_MEIPASS', '/opt/homebrew/lib')) / 'libusb-1.0.dylib'
+    backend = libusb1.get_backend(find_library=lambda _: str(library))
+    if backend is None:
+        raise RuntimeError('Homebrew libusb unavailable')
+    matches = list(usb.core.find(find_all=True, idVendor=0x4c4a, idProduct=0x3435, backend=backend))
+    if len(matches) != 1:
+        raise RuntimeError('Expected exactly one UC03 bootloader; found '+str(len(matches)))
+    device = matches[0]
+    interface = next(i for i in device[0] if i.bInterfaceClass == 8 and i.bInterfaceSubClass == 6 and i.bInterfaceProtocol == 0x50)
+    return device, interface
+
 class ReadOnlyBOT:
     """SCSI bulk-only transport restricted to INQUIRY and small ROM reads."""
     def __init__(self):
@@ -32,18 +46,22 @@ class ReadOnlyBOT:
         self.residue_warnings = 0
 
     def __enter__(self):
-        backend = libusb1.get_backend(find_library=lambda _: '/opt/homebrew/lib/libusb-1.0.dylib')
-        if backend is None:
-            raise RuntimeError('Homebrew libusb unavailable')
-        matches = list(usb.core.find(find_all=True, idVendor=0x4c4a, idProduct=0x3435, backend=backend))
-        if len(matches) != 1:
-            raise RuntimeError('Expected exactly one UC03 bootloader; found '+str(len(matches)))
-        self.device = matches[0]
+        self.device, self.intf = boot_device()
         try:
-            self.intf = next(i for i in self.device[0] if i.bInterfaceClass == 8 and i.bInterfaceProtocol == 0x50)
             self.device.detach_kernel_driver(self.intf.bInterfaceNumber)
             self.detached = True
-            usb.util.claim_interface(self.device, self.intf.bInterfaceNumber)
+            # Give macOS time to release the interface without reattaching
+            # the storage driver between transient claim failures.
+            for delay in (0.15, 0.4, 0.9):
+                time.sleep(delay)
+                try:
+                    with getattr(self, 'claim_context', nullcontext)():
+                        usb.util.claim_interface(self.device, self.intf.bInterfaceNumber)
+                    break
+                except usb.core.USBError as error:
+                    print(f'USB claim failed after {delay}s: {error.backend_error_code}', flush=True)
+                    if delay == 0.9 or error.backend_error_code not in (-99, -6):
+                        raise
             self.claimed = True
             self.ep_in = next(e for e in self.intf if (e.bmAttributes & 3) == 2 and (e.bEndpointAddress & 0x80))
             self.ep_out = next(e for e in self.intf if (e.bmAttributes & 3) == 2 and not (e.bEndpointAddress & 0x80))
