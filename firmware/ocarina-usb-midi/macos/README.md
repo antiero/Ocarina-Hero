@@ -1,6 +1,6 @@
 # Ocarina MIDI for Mac
 
-Local preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try Song Mode over USB. **Unplugging restores the previously installed firmware.** This preview has no flash writer or restore button.
+Local preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try Song Mode over USB. **Try Song Mode** lasts until unplugged. **Install Song Mode** and **Restore HORI 0.77** change flash memory permanently.
 
 ## Try it
 
@@ -13,6 +13,17 @@ Local preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-
 If update mode times out, unplug and repeat step 3. If the app rejects the updater, check the model and version. Renaming a different file won't work.
 
 **Save Windows install image** exports the verified application as `song-mode.bin`, equivalent to the flash build's `probe.bin`. It is not a complete update package. [Permanent installation](../guides/windows.md) still needs the separate Windows kit. Keep backups and generated files private.
+
+## Experimental permanent installation and restore
+
+The Mac writer is under hardware validation. Keep the [Windows recovery procedure](../guides/recovery.md) available. A failed write can leave the instrument unable to start. This preview supports only the verified NSX-261 0.77 layout and its matching Mac installation. Earlier Windows Song Mode builds have a different partition map. Use HORI’s Windows updater to return those to 0.77 first.
+
+1. Follow steps 1–4 above. The app also recognises the latest backup on launch if it is less than 30 minutes old. The backup must match the current device exactly.
+2. Reconnect holding PLAY, release it and choose **Install Song Mode** for a stock device or **Restore HORI 0.77** for a Mac installation. Check the confirmation carefully.
+3. Keep the Mac awake, plugged into power and connected directly to the ocarina. Approve the administrator prompt. Do not quit, unplug or close the lid during the operation.
+4. Wait for flash verification. Reconnect normally without PLAY. Check MIDI and speaker playback after installation, or the original HORI gamepad after restore. If a write fails, keep the backup and follow the recovery guide. Do not retry blindly.
+
+Restore reinstates the 0.77 application from the official updater and retains the device’s settings. It is not a factory reset or a general backup writer. The app compares two fresh reads against the saved backup, writes three 4 KiB application sectors with the directory last, then compares all 512 KiB. Neither operation writes the boot sectors, settings or calibration areas.
 
 ## Build the preview
 
@@ -27,4 +38,4 @@ export HORI_UPDATER="$HOME/Downloads/NSX-261 update_V077.exe"
 
 Tested SDK revision was `86e63460d9254c6a07bc3782d48f48b54d9ef76f`. The script removes both HORI tables from the templates, bundles the SDK reader and checks the extracted ZIP, including libusb loading and image reconstruction. These tests do not access an instrument.
 
-The ad hoc signed ZIP in `build/` is for local testing. Before distribution, review redistribution rights for the SDK components and song content, review the privileged helper, validate USB operations on hardware, sign with Developer ID and notarize. A permanent Mac install also needs a validated write and recovery workflow.
+The ad hoc signed ZIP in `build/` is for local testing. Before distribution, review redistribution rights for the SDK components and song content, review the privileged helper, validate USB operations on hardware, sign with Developer ID and notarize. Confirm both cold boots and recovery before treating this as a release.

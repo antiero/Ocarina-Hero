@@ -42,7 +42,7 @@ def restore(kind, blank, tables):
     return checked(kind, bytes(data))
 
 
-def extract_tables(path):
+def stock_package(path):
     path = Path(path)
     if not path.is_file() or path.stat().st_size != 7442528:
         raise ValueError("Choose the original NSX-261 update_V077.exe file.")
@@ -61,13 +61,20 @@ def extract_tables(path):
     elif threshold <= 16:
         threshold = 85
     seed = sum(1 << i for i in range(16) if (cfg[16+i] ^ cfg[15-i]) < threshold)
+    return archive[4608:], seed
+
+
+def transform(data, seed, start=0):
     result = bytearray()
-    for offset, length in TABLES:
-        start = 256 + offset
-        for index in range(start & ~31, start + length):
-            if index % 32 == 0:
-                state = seed ^ (index >> 2)
-            if index >= start:
-                result.append(archive[4608 + 8192 + index] ^ (state & 255))
-            state = ((state << 1) ^ (0x1021 if state & 0x8000 else 0)) & 65535
+    for index, value in enumerate(data, start):
+        if index % 32 == 0:
+            state = seed ^ (index >> 2)
+        result.append(value ^ (state & 255))
+        state = ((state << 1) ^ (0x1021 if state & 0x8000 else 0)) & 65535
     return bytes(result)
+
+
+def extract_tables(path):
+    archive, seed = stock_package(path)
+    plain = transform(archive[8192:0x32100], seed)[256:]
+    return b"".join(plain[pos:pos + length] for pos, length in TABLES)

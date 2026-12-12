@@ -38,6 +38,14 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(call("self-test"), base64.b64encode(b"ready"))
         tables = call("import", UPDATER)
         self.assertEqual(base64.b64decode(tables, validate=True), extract_tables(UPDATER))
+        from layout import validate_target
+        prepared = base64.b64decode(call("prepare", UPDATER), validate=True)
+        self.assertEqual(prepared[:408], extract_tables(UPDATER))
+        validate_target("install", prepared[408:408+12288])
+        validate_target("restore", prepared[408+12288:])
+        for action in ("install", "restore"):
+            self.assertTrue(call(action, "1", "AA==", "confirm-permanent").startswith(b"ERROR|"))
+            self.assertTrue(call(action, "1", "AA==").startswith(b"ERROR|"))
         exported = base64.b64decode(call("export", tables), validate=True)
         self.assertEqual(exported, Path("../sdk-midi/build/probe.bin").read_bytes())
         for args in (("import", __file__), ("export", "AA=="), ("flash",)):

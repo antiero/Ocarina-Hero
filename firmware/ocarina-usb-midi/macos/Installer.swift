@@ -1,8 +1,18 @@
 import SwiftUI
+import CryptoKit
 import UniformTypeIdentifiers
+
+final class Lifecycle: NSObject, NSApplicationDelegate {
+    static var writing = false
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        Self.writing ? .terminateCancel : .terminateNow
+    }
+}
 
 @main
 struct Installer: App {
+    @NSApplicationDelegateAdaptor(Lifecycle.self) var lifecycle
     var body: some Scene {
         Window("Ocarina MIDI", id: "main") { Setup() }
             .windowResizability(.contentSize)
@@ -12,6 +22,7 @@ struct Installer: App {
 enum Connection: String {
     case waiting = "Connect your ocarina"
     case update = "Update mode"
+    case stock = "HORI ocarina connected"
     case midi = "USB MIDI connected"
     case unavailable = "USB unavailable"
 }
@@ -39,6 +50,7 @@ enum Helper {
     static func status() -> Connection {
         guard let tree = try? output("/usr/sbin/ioreg", ["-p","IOUSB","-w0"]) else { return .unavailable }
         if tree.contains("UACDemoV1.0@") { return .update }
+        if tree.contains("HORI ocarina@") { return .stock }
         if tree.contains("Ocarina USB-MIDI@") { return .midi }
         return .waiting
     }
@@ -46,10 +58,10 @@ enum Helper {
     static func run(_ action: String, input: String = "") throws -> Data {
         let helper = Bundle.main.bundleURL.appending(path: "Contents/Helpers/device").path
         let reply: String
-        if action == "import" || action == "export" {
+        if action == "prepare" || action == "export" {
             reply = try output(helper, [action, input])
         } else {
-            guard action == "backup" || action == "try", status() == .update else {
+            guard ["backup", "try", "install", "restore"].contains(action), status() == .update else {
                 throw Problem(description: "Reconnect holding PLAY and release it after plugging in.")
             }
             _ = checkOcarinaInterface()
@@ -64,7 +76,12 @@ enum Helper {
             """
             var args = ["-e", script, helper, action, String(getuid())]
             if action == "try" { args.append(input) }
-            reply = try output("/usr/bin/osascript", args)
+            if action == "install" || action == "restore" {
+                args += [input, "confirm-permanent"]
+                reply = try output("/usr/bin/caffeinate", ["-i", "/usr/bin/osascript"] + args)
+            } else {
+                reply = try output("/usr/bin/osascript", args)
+            }
         }
         if reply.hasPrefix("ERROR|") { throw Problem(description: String(reply.dropFirst(6))) }
         guard !reply.isEmpty, let data = Data(base64Encoded: reply) else {
@@ -82,6 +99,12 @@ struct Setup: View {
     @State private var tables = ""
     @State private var reconnect = false
     @State private var importing = false
+    @State private var installImage = Data()
+    @State private var stockImage = Data()
+    @State private var backup: URL?
+    @State private var currentPrefix = Data()
+    @State private var pending = ""
+    @State private var confirming = false
     @State private var temporary = false
 
     private var busy: Bool { activity != nil }
@@ -121,7 +144,7 @@ struct Setup: View {
                 }
             }
             if tables.isEmpty {
-                Text("Choose the original HORI 0.77 .exe file. It stays on your Mac and is never run.")
+                Text("Select HORI 0.77. The app reads the EXE without running it.").fixedSize(horizontal: false, vertical: true)
                 Link("Get the HORI updater", destination: URL(string: "https://hori.jp/topics-/update/nsx-261/")!)
             } else {
                 Button("Save Windows install image…") { exportImage() }
@@ -147,7 +170,18 @@ struct Setup: View {
                 .help("Runs until USB power is removed.")
             }
             .disabled(reconnect || connection != .update)
-            Text(message.isEmpty ? "This Mac preview leaves installed firmware unchanged." : message)
+            if !tables.isEmpty {
+                HStack {
+                    Button("Restore HORI 0.77…") { confirm("restore") }.disabled(currentPrefix != installImage)
+                    Spacer()
+                    Button("Install Song Mode…") { confirm("install") }.disabled(currentPrefix != stockImage)
+                }
+                .disabled(backup == nil || reconnect || connection != .update)
+            }
+            if backup != nil && !tables.isEmpty && currentPrefix != installImage && currentPrefix != stockImage {
+                Text("Unsupported layout. Use the official Windows updater to return to HORI 0.77.").fixedSize(horizontal: false, vertical: true)
+            }
+            Text(message.isEmpty ? (backup == nil ? "Back up before making permanent changes." : "Try Song Mode lasts until unplugged.") : message)
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if let saved {
                 Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([saved]) }
@@ -157,12 +191,21 @@ struct Setup: View {
         .disabled(busy)
         .padding(26).frame(width: 474)
         .interactiveDismissDisabled(busy)
+        .alert(pending == "install" ? "Install Song Mode permanently?" : "Restore HORI 0.77?", isPresented: $confirming) {
+            Button("Cancel", role: .cancel) {}
+            Button(pending == "install" ? "Install permanently" : "Restore permanently", role: .destructive) {
+                writeFirmware()
+            }
+        } message: {
+            Text("Experimental flash write. An interrupted write can prevent startup and require Windows recovery. Keep USB connected and your Mac awake. Do not quit the app.")
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
             if case .success(let url) = result {
-                run("import", input: url.path, label: "Checking the updater and both firmware images…")
+                run("prepare", input: url.path, label: "Checking the updater and both firmware images…")
             }
         }
         .task {
+            if backup == nil { loadRecentBackup() }
             while !Task.isCancelled {
                 if !busy {
                     let next = await Task.detached { Helper.status() }.value
@@ -177,6 +220,36 @@ struct Setup: View {
         }
     }
 
+    func loadRecentBackup() {
+        let dir = URL.applicationSupportDirectory.appending(path: "Ocarina MIDI/Backups")
+        guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.creationDateKey]) else { return }
+        let recent = files.filter { $0.lastPathComponent.hasPrefix("Ocarina-") && $0.pathExtension == "bin" }
+            .compactMap { url -> (URL, Date)? in
+                guard let date = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate,
+                      abs(date.timeIntervalSinceNow) < 1800 else { return nil }
+                return (url, date)
+            }.max { $0.1 < $1.1 }
+        guard let url = recent?.0, let bytes = try? Data(contentsOf: url), bytes.count == 524288 else { return }
+        backup = url
+        currentPrefix = bytes.subdata(in: 8192..<20480)
+        message = "Recent backup found. The app will compare it with the device before writing."
+    }
+
+    func confirm(_ mode: String) {
+        pending = mode
+        confirming = true
+    }
+
+    func writeFirmware() {
+        guard let backup, let bytes = try? Data(contentsOf: backup), bytes.count == 524288 else {
+            message = "Make a fresh backup first."
+            return
+        }
+        let target = pending == "install" ? installImage : stockImage
+        let payload = Data(SHA256.hash(data: bytes)) + target
+        run(pending, input: payload.base64EncodedString(), label: "Checking backup, writing and verifying. Keep USB connected.")
+    }
+
     func exportImage() {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "song-mode.bin"
@@ -186,23 +259,35 @@ struct Setup: View {
 
     func run(_ action: String, input: String = "", label: String, destination: URL? = nil) {
         guard !busy else { return }
+        Lifecycle.writing = action == "install" || action == "restore"
         activity = label
         message = ""
         saved = nil
         Task {
-            defer { activity = nil }
+            defer {
+                Lifecycle.writing = false
+                activity = nil
+            }
             do {
                 let data = try await Task.detached { try Helper.run(action, input: input) }.value
                 switch action {
-                case "import":
-                    guard data.count == 408 else { throw CocoaError(.fileReadCorruptFile) }
-                    tables = data.base64EncodedString()
+                case "prepare":
+                    guard data.count == 408 + 2 * 12288 else { throw CocoaError(.fileReadCorruptFile) }
+                    tables = data.prefix(408).base64EncodedString()
+                    installImage = data.subdata(in: 408..<(408+12288))
+                    stockImage = data.suffix(12288)
+                case "install", "restore":
+                    reconnect = true
+                    backup = nil
+                    guard data.count == 64 else { throw CocoaError(.fileReadCorruptFile) }
+                    let name = action == "install" ? "Song Mode" : "HORI 0.77"
+                    message = "\(name) verified on flash. Reconnect normally without PLAY to test startup."
                 case "export":
                     guard let destination, data.count == 9528 else { throw CocoaError(.fileReadCorruptFile) }
                     try data.write(to: destination, options: .atomic)
                     guard try Data(contentsOf: destination) == data else { throw CocoaError(.fileWriteUnknown) }
                     saved = destination
-                    message = "Saved the verified application image. Permanent installation requires the Windows kit."
+                    message = "Saved the verified application image. Use this export only with the Windows kit."
                 case "try":
                     guard data == Data("ready".utf8) else { throw CocoaError(.fileReadCorruptFile) }
                     connection = .midi
@@ -218,11 +303,14 @@ struct Setup: View {
                     try data.write(to: url, options: .withoutOverwriting)
                     guard try Data(contentsOf: url) == data else { throw CocoaError(.fileWriteUnknown) }
                     saved = url
+                    currentPrefix = data.subdata(in: 8192..<20480)
+                    backup = url
                     message = "Backup verified. Keep this copy private."
                 default: break
                 }
             } catch {
-                if action == "backup" || action == "try" { reconnect = true }
+                if ["backup", "try", "install", "restore"].contains(action) { reconnect = true }
+                if Lifecycle.writing { backup = nil }
                 message = error.localizedDescription
             }
         }

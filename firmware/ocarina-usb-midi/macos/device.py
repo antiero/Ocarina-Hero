@@ -1,4 +1,4 @@
-"""Packaged USB helper. Only backup and a hash-pinned RAM upload use USB."""
+"""Packaged USB helper. Explicit, release-pinned flash operations require a matching backup."""
 import base64
 import contextlib
 import io
@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 from release import IMAGES, LOADER, digest, extract_tables, restore
+from layout import TARGETS, execute, prefixes, validate_target
 from usb_session import claim_as_user
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).parent / "build/resources"))
@@ -22,6 +23,7 @@ def run(args):
         raise ValueError("Choose an operation.")
     action = args[0]
     if args == ["self-test"]:
+        import flash_usb
         import mac_load_helper
         import mac_run_probe
         from usb.backend import libusb1
@@ -31,16 +33,25 @@ def run(args):
         if digest((ROOT / "isd/uc03loader.bin").read_bytes()) != LOADER:
             raise RuntimeError("Unexpected USB helper.")
         return b"ready"
-    if action == "import" and len(args) == 2:
+    if action in ("import", "prepare") and len(args) == 2:
         if os.geteuid() == 0:
             raise PermissionError("Open the updater as your normal user.")
         tables = extract_tables(args[1])
         for kind in IMAGES:
             image(kind, tables)
+        if action == "prepare":
+            pair = prefixes(args[1], image("flash", tables))
+            for mode, data in pair.items():
+                validate_target(mode, data)
+            return tables + pair["install"] + pair["restore"]
         return tables
     if action == "export" and len(args) == 2:
         return image("flash", base64.b64decode(args[1], validate=True))
-    if action not in ("backup", "try") or len(args) != (2 if action == "backup" else 3):
+    if action in TARGETS and len(args) == 4 and args[3] == "confirm-permanent":
+        payload = base64.b64decode(args[2], validate=True)
+        backup_hash, target = payload[:32].hex(), payload[32:]
+        validate_target(action, target)
+    elif action not in ("backup", "try") or len(args) != (2 if action == "backup" else 3):
         raise ValueError("Unsupported operation.")
     uid = int(args[1])
     if os.geteuid() != 0 or uid <= 0 or os.stat("/dev/console").st_uid != uid:
@@ -55,6 +66,11 @@ def run(args):
         if mac_run_probe.run_image(ROOT, data):
             raise RuntimeError("MIDI did not appear. Reconnect holding PLAY.")
         return b"ready"
+    if action in TARGETS:
+        from flash_usb import FlashUSB
+        with RAMHelperBOT() as usb:
+            start_reader(usb, ROOT)
+            return execute(FlashUSB(usb, action, target), action, target, backup_hash)
     with tempfile.TemporaryDirectory() as folder:
         with RAMHelperBOT() as usb:
             start_reader(usb, ROOT)
