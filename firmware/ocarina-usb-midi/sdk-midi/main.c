@@ -383,6 +383,8 @@ int main(void) {
     int mode_hori = 0;
     int tap_to_play = 1;
     int prev_thumb_play = 0;
+    int tel_on = 0;            /* CC 104: opt-in live pad/PLAY state stream (ch 16) */
+    u32 tel_last = 0xFFFFu;
     for (;;) {
         wdt_clear();
         jiffies = maskrom_get_jiffies();
@@ -405,6 +407,7 @@ int main(void) {
                 if (st == 0xB0u) {
                     if (d1 == 102u) { int nh = (d2 >= 64u); if (nh != mode_hori) { mode_hori = nh; mode_changed = 1; } }
                     else if (d1 == 103u) { int nt = (d2 < 64u); if (nt != tap_to_play) { tap_to_play = nt; mode_changed = 1; } }
+                    else if (d1 == 104u) { tel_on = (d2 >= 64u); tel_last = 0xFFFFu; }
                 } else if (st == 0xC0u && d1 < 4u) {
                     int nh = (d1 & 1u) ? 1 : 0;
                     int nt = (d1 & 2u) ? 0 : 1;
@@ -486,6 +489,21 @@ int main(void) {
                                 pending_count = 0;
                             }
                         }
+                    }
+                }
+
+                /* Opt-in telemetry (CC 104 = 127): raw 12-bit pad mask + PLAY on channel 16.
+                 * CC 20 = mask bits 0..6, CC 21 = mask bits 7..11 | PLAY<<5. */
+                if (tel_on) {
+                    u32 state = (u32)mask | ((u32)play << 12);
+                    if (state != tel_last && dev && dev->bDeviceStates == 4 &&
+                        !(usb_read_txcsr(0, 1) & 1u)) {
+                        u8 pkt[8] = {
+                            0x0B, 0xBF, 20, (u8)(mask & 0x7Fu),
+                            0x0B, 0xBF, 21, (u8)(((mask >> 7) & 0x1Fu) | ((u32)play << 5))
+                        };
+                        usb_g_bulk_write(0, 1, pkt, 8);
+                        tel_last = state;
                     }
                 }
             }

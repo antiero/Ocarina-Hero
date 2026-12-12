@@ -177,6 +177,7 @@ const HORI_CHART = [
 let access = null, inPort = null, outPort = null;
 let modeHori = false, breathOn = false;
 let soundingMidi = null, guideMidi = 60;
+let telMask = null, telPlay = false, telLo = 0, telHi = 0;
 
 function noteStr(n) { return `${NAMES[n % 12]}${Math.floor(n / 12) - 1}`; }
 
@@ -225,6 +226,7 @@ function renderDiagram() {
   const horiEntry = HORI_CHART.find(h => h.midi === activeMidi);
   const horiMask = horiEntry ? horiEntry.mask : 0;
   const zLive = zeldaPadsForMidi(soundingMidi);
+  const tel = telMask !== null;
 
   for (const h of HORI_CHART) h.btn.classList.toggle('sel', h.midi === activeMidi);
 
@@ -233,16 +235,17 @@ function renderDiagram() {
       p.txt.textContent = p.zNote;
       p.sub.textContent = p.zBtn;
       p.circle.classList.toggle('guide', false);
-      p.circle.classList.toggle('live', zLive.has(p.zMidi));
+      p.circle.classList.toggle('live', tel ? ((telMask >> p.bit) & 1) === 1 : zLive.has(p.zMidi));
     } else {
       const covered = ((horiMask >> p.bit) & 1) === 1;
       p.txt.textContent = covered ? '●' : '';
       p.sub.textContent = '';
-      p.circle.classList.toggle('live', soundingMidi !== null && covered);
-      p.circle.classList.toggle('guide', soundingMidi === null && covered);
+      const pressed = tel ? ((telMask >> p.bit) & 1) === 1 : (soundingMidi !== null && covered);
+      p.circle.classList.toggle('live', pressed);
+      p.circle.classList.toggle('guide', covered && !pressed);
     }
   }
-  $('play-btn').classList.toggle('live', soundingMidi !== null && breathOn);
+  $('play-btn').classList.toggle('live', tel ? telPlay : (soundingMidi !== null && breathOn));
 }
 
 function syncUI() {
@@ -259,6 +262,7 @@ function sendConfig() {
   if (!outPort) return;
   outPort.send([0xB0, 102, modeHori ? 127 : 0]);
   outPort.send([0xB0, 103, breathOn ? 127 : 0]);
+  outPort.send([0xB0, 104, 127]); // live pad + PLAY telemetry for this page
   soundingMidi = null;
   syncUI();
 }
@@ -271,6 +275,12 @@ function refresh() {
     inPort.onmidimessage = e => {
       const [st, d1, d2] = e.data;
       const t = st & 0xF0;
+      if (st === 0xBF && (d1 === 20 || d1 === 21)) {
+        if (d1 === 20) telLo = d2 & 0x7F; else { telHi = d2 & 0x1F; telPlay = (d2 & 0x20) !== 0; }
+        telMask = telLo | (telHi << 7);
+        renderDiagram();
+        return;
+      }
       if (t === 0x90 && d2 > 0) {
         soundingMidi = d1;
         $('noteBig').textContent = noteStr(d1);
@@ -288,6 +298,8 @@ function refresh() {
   if (inPort && outPort) {
     $('conn').textContent = `Connected: ${inPort.name}`;
     $('conn').className = 'status ok';
+    outPort.send([0xB0, 104, 127]);
+    setTimeout(() => { if (telMask === null) $('conn').textContent += ' (no live pad data: reload firmware)'; }, 1500);
   } else {
     $('conn').textContent = 'Ocarina USB-MIDI not found';
     $('conn').className = 'status';
