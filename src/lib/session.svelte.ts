@@ -22,6 +22,15 @@ function createSession() {
 	let held = $state<Fingering | null>(null);
 	let sounding = $state<{ midi: number; fingering: Fingering } | null>(null);
 	let settings = $state<Settings>(initial);
+	let showKeys = $state(false);
+
+	let hidMask = 0;
+	let hidPlay = false;
+	let keyMask = 0;
+	let keyPlay = false;
+	let touchMask = 0;
+	let touchPlay = false;
+	let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
 	let songContext: SongContext = null;
 	const noteListeners = new Set<(e: NoteEvent) => void>();
@@ -84,7 +93,10 @@ function createSession() {
 			: null;
 	}
 
-	let hidPlay = false;
+	hid.onStatus((s) => {
+		hidStatus = s;
+	});
+
 	let midiHeld: { rawMidi: number; velocity: number }[] = [];
 	let midiSounding: { rawMidi: number; midi: number; channel: number; fingering: Fingering } | null = null;
 	let midiMask = 0;
@@ -96,7 +108,7 @@ function createSession() {
 			held = midiSounding.fingering;
 			sounding = { midi: midiSounding.midi, fingering: midiSounding.fingering };
 		} else {
-			play = hidPlay;
+			play = hidPlay || keyPlay || touchPlay;
 			mask = performer.mask;
 			held = performer.held;
 			sounding = performer.sounding
@@ -155,10 +167,6 @@ function createSession() {
 		syncDisplay();
 	}
 
-	hid.onStatus((s) => {
-		hidStatus = s;
-	});
-
 	midi.onChange(() => {
 		midiStatus = computeMidiStatus();
 	});
@@ -196,10 +204,24 @@ function createSession() {
 		}
 	});
 
-	hid.onFrame((f) => {
-		hidPlay = f.play;
-		performer.frame(f);
+	function pushFrame(t: number) {
+		clearTimeout(settleTimer);
+		settleTimer = undefined;
+		const combinedMask = hidMask | keyMask | touchMask;
+		const combinedPlay = hidPlay || keyPlay || touchPlay;
+		performer.frame({ mask: combinedMask, play: combinedPlay, t });
 		syncDisplay();
+
+		const hasVirtual = keyMask !== 0 || keyPlay || touchMask !== 0 || touchPlay;
+		if (hasVirtual && settings.settleMs > 0) {
+			settleTimer = setTimeout(() => pushFrame(performance.now()), settings.settleMs + 2);
+		}
+	}
+
+	hid.onFrame((f) => {
+		hidMask = f.mask;
+		hidPlay = f.play;
+		pushFrame(f.t);
 	});
 
 	return {
@@ -224,9 +246,27 @@ function createSession() {
 		get settings() {
 			return settings;
 		},
+		get showKeys() {
+			return showKeys;
+		},
 		midiOut: midi,
 		midiIn,
 		voice,
+		toggleKeys() {
+			showKeys = !showKeys;
+		},
+		setKeyboardInput(nextMask: number, nextPlay: boolean) {
+			keyMask = nextMask;
+			keyPlay = nextPlay;
+			voice.resume().catch(() => {});
+			pushFrame(performance.now());
+		},
+		setTouchInput(nextMask: number, nextPlay: boolean) {
+			touchMask = nextMask;
+			touchPlay = nextPlay;
+			voice.resume().catch(() => {});
+			pushFrame(performance.now());
+		},
 		update(p: Partial<Settings>) {
 			settings = { ...settings, ...p };
 			saveSettings(settings);
@@ -255,8 +295,16 @@ function createSession() {
 			midiStatus = computeMidiStatus();
 		},
 		panic() {
+			clearTimeout(settleTimer);
+			settleTimer = undefined;
+			keyMask = 0;
+			keyPlay = false;
+			touchMask = 0;
+			touchPlay = false;
 			performer.stop();
 			stopMidiInput(performance.now());
+			play = hidPlay;
+			mask = performer.mask;
 			sounding = null;
 			midi.panic();
 			voice.stop();

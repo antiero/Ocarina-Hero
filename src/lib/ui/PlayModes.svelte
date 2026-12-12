@@ -33,6 +33,16 @@
 	>
 		12-Hole
 	</button>
+	<button
+		type="button"
+		class="pill"
+		class:active={session.showKeys}
+		title="Show QWERTY keyboard layout on pads (A S D F / J K L ;)"
+		aria-pressed={session.showKeys}
+		onclick={() => session.toggleKeys()}
+	>
+		Keys
+	</button>
 </div>
 
 <style>
@@ -64,5 +74,12 @@
 		color: var(--gold-bright);
 		border-color: var(--gold-bright);
 		box-shadow: 0 0 14px rgba(243, 210, 122, 0.4);
+	}
+
+	@media (pointer: coarse) {
+		.pill {
+			min-height: 44px;
+			padding: 0.55rem 1.05rem;
+		}
 	}
 </style>

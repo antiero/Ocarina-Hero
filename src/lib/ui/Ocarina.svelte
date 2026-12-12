@@ -1,5 +1,7 @@
 <script lang="ts">
-	import type { PadId } from '#lib/engine/fingering.ts';
+	import { onDestroy } from 'svelte';
+	import { PAD_BITS, type PadId } from '#lib/engine/fingering.ts';
+	import { PAD_KEY_LABEL } from '#lib/engine/keyboard.ts';
 
 	export type PadState = 'cover' | 'ok' | 'need' | 'lift' | 'touch';
 
@@ -8,16 +10,24 @@
 		states = {},
 		activePads,
 		labels = 'finger',
-		playing = false
+		playing = false,
+		interactive = false,
+		oninput
 	}: {
 		size?: number;
 		states?: Partial<Record<PadId, PadState>>;
 		activePads?: ReadonlySet<PadId>;
-		labels?: 'finger' | 'zelda';
+		labels?: 'finger' | 'zelda' | 'keys';
 		playing?: boolean;
+		interactive?: boolean;
+		oninput?: (mask: number, play: boolean) => void;
 	} = $props();
 
 	const uid = $props.id();
+	let svgEl: SVGSVGElement | undefined = $state();
+	const activePointers = new Map<number, PadId | 'play' | null>();
+	let lastMask = 0;
+	let lastPlay = false;
 
 	const PADS_GEOM: { id: PadId; cx: number; cy: number; r: number; finger: string; zelda: string }[] = [
 		{ id: 'left_index', cx: 24, cy: 30, r: 7, finger: '2', zelda: 'Y' },
@@ -33,14 +43,101 @@
 		{ id: 'left_thumb', cx: 22, cy: 70, r: 6, finger: '1', zelda: '−' },
 		{ id: 'right_thumb', cx: 64, cy: 70, r: 6, finger: '1', zelda: '+' }
 	];
+
+	function hitTest(clientX: number, clientY: number): PadId | 'play' | null {
+		if (!svgEl) return null;
+		const rect = svgEl.getBoundingClientRect();
+		if (rect.width <= 0 || rect.height <= 0) return null;
+		const vx = ((clientX - rect.left) / rect.width) * 140;
+		const vy = ((clientY - rect.top) / rect.height) * 84;
+
+		let bestPad: PadId | null = null;
+		let bestScore = Infinity;
+		for (const pad of PADS_GEOM) {
+			if (activePads && !activePads.has(pad.id)) continue;
+			const limit = pad.r + 3.5;
+			const dist = Math.hypot(vx - pad.cx, vy - pad.cy);
+			if (dist <= limit) {
+				const score = dist / limit;
+				if (score < bestScore) {
+					bestScore = score;
+					bestPad = pad.id;
+				}
+			}
+		}
+		if (bestPad) return bestPad;
+		if (vx >= 28 && vx <= 62 && vy >= 54 && vy <= 82) return 'play';
+		return null;
+	}
+
+	function emitTouch() {
+		let mask = 0;
+		let touchPlay = false;
+		for (const target of activePointers.values()) {
+			if (target === 'play') {
+				touchPlay = true;
+			} else if (target) {
+				mask |= 1 << PAD_BITS[target];
+			}
+		}
+		if (mask !== lastMask || touchPlay !== lastPlay) {
+			lastMask = mask;
+			lastPlay = touchPlay;
+			oninput?.(mask, touchPlay);
+		}
+	}
+
+	function handlePointerDown(e: PointerEvent) {
+		if (!interactive || e.button > 0) return;
+		try {
+			svgEl?.setPointerCapture?.(e.pointerId);
+		} catch {
+			// Ignore synthetic events without an active pointer
+		}
+		activePointers.set(e.pointerId, hitTest(e.clientX, e.clientY));
+		emitTouch();
+	}
+
+	function handlePointerMove(e: PointerEvent) {
+		if (!interactive || !activePointers.has(e.pointerId)) return;
+		const next = hitTest(e.clientX, e.clientY);
+		if (next !== activePointers.get(e.pointerId)) {
+			activePointers.set(e.pointerId, next);
+			emitTouch();
+		}
+	}
+
+	function handlePointerUp(e: PointerEvent) {
+		if (activePointers.delete(e.pointerId)) {
+			emitTouch();
+		}
+	}
+
+	function clearPointers() {
+		if (activePointers.size === 0) return;
+		activePointers.clear();
+		emitTouch();
+	}
+
+	onDestroy(clearPointers);
 </script>
 
 <svg
+	bind:this={svgEl}
 	width={size}
 	viewBox="0 0 140 84"
 	class="ocarina"
+	class:interactive
 	role="img"
 	aria-label="Ocarina fingering diagram"
+	onpointerdown={handlePointerDown}
+	onpointermove={handlePointerMove}
+	onpointerup={handlePointerUp}
+	onpointercancel={handlePointerUp}
+	onlostpointercapture={handlePointerUp}
+	oncontextmenu={(e) => {
+		if (interactive) e.preventDefault();
+	}}
 >
 	<defs>
 		<linearGradient id="{uid}-body" x1="0" y1="0" x2="0" y2="1">
@@ -62,6 +159,7 @@
 		stroke-width="1"
 		class="mouthpiece"
 		class:mouth-playing={playing}
+		data-mouthpiece
 	/>
 	<path
 		d="M8 34 C8 12 40 6 70 8 C100 10 128 18 134 30 C128 40 100 52 70 58 C40 62 8 56 8 34Z"
@@ -87,6 +185,7 @@
 			r={pad.r}
 			class="pad {state ? `state-${state}` : 'state-open'}"
 			class:dimmed
+			data-pad={pad.id}
 		/>
 		{#if state === 'need' || state === 'lift'}
 			<circle
@@ -105,7 +204,7 @@
 				font-size={pad.r * 1.15}
 				class="finger-num {state ? `num-${state}` : 'num-open'}"
 			>
-				{labels === 'zelda' ? pad.zelda : pad.finger}
+				{labels === 'keys' ? PAD_KEY_LABEL[pad.id] : labels === 'zelda' ? pad.zelda : pad.finger}
 			</text>
 		{/if}
 	{/each}
@@ -117,6 +216,19 @@
 		height: auto;
 		max-width: 100%;
 		filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.6));
+	}
+
+	.ocarina.interactive {
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.ocarina.interactive .pad:not(.dimmed),
+	.ocarina.interactive .mouthpiece {
+		cursor: pointer;
 	}
 
 	.mouthpiece {
