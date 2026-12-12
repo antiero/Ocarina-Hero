@@ -27,6 +27,8 @@ After a **temporary test**, leave USB connected. After a **permanent install**, 
 
 ## Return to HORI firmware
 
+If you installed Song Mode using the Mac app on a supported 0.77 device, follow [Restore HORI 0.77](../macos/README.md#experimental-permanent-installation-and-restore). For an earlier Windows installation or an unsupported layout, use the official Windows procedure below.
+
 **After a RAM test**, unplug and reconnect normally. This restores whatever was installed before the test.
 
 **After a permanent installation**, the project has no one-click undo or raw backup restore command. If the device still enters update mode, HORI’s Windows updater is the recovery option to try. HORI documents the stock update procedure. Recovery from every custom or interrupted installation has not been verified.

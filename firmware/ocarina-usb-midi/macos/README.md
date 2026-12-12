@@ -16,7 +16,7 @@ If update mode times out, unplug and repeat step 3. If the app rejects the updat
 
 ## Experimental permanent installation and restore
 
-The Mac writer is under hardware validation. Keep the [Windows recovery procedure](../guides/recovery.md) available. A failed write can leave the instrument unable to start. This preview supports only the verified NSX-261 0.77 layout and its matching Mac installation. Earlier Windows Song Mode builds have a different partition map. Use HORI’s Windows updater to return those to 0.77 first.
+On one NSX-261, the Mac app installed Song Mode over official 0.77, verified the full flash, and booted with working MIDI and speaker playback. After the Mac restore, the same instrument reconnected as HORI ocarina with a USB HID interface. Other devices and interrupted-write recovery remain untested. Keep the [Windows recovery procedure](../guides/recovery.md) available. A failed write can leave the instrument unable to start. This preview supports only the verified NSX-261 0.77 layout and its matching Mac installation. Earlier Windows Song Mode builds have a different partition map. Use HORI’s Windows updater to return those to 0.77 first.
 
 1. Follow steps 1–4 above. The app also recognises the latest backup on launch if it is less than 30 minutes old. The backup must match the current device exactly.
 2. Reconnect holding PLAY, release it and choose **Install Song Mode** for a stock device or **Restore HORI 0.77** for a Mac installation. Check the confirmation carefully.
