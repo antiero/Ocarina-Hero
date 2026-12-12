@@ -10,6 +10,12 @@
 
 	onMount(() => {
 		session.reconnect().catch(() => {});
+		navigator.permissions
+			?.query({ name: 'midi' as PermissionName })
+			.then((res) => {
+				if (res.state === 'granted') session.enableMidi().catch(() => {});
+			})
+			.catch(() => {});
 
 		const unlock = () => {
 			session.voice.resume().catch(() => {});
