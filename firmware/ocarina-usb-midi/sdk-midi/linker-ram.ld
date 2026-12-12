@@ -1,7 +1,7 @@
 MEMORY
 {
-    app_code (rx) : ORIGIN = 0x00101600, LENGTH = 0x00005600
-    ram0     (rw) : ORIGIN = 0x00106C00, LENGTH = 0x00001C00
+    app_code (rx) : ORIGIN = 0x00101600, LENGTH = 0x00005000
+    ram0     (rw) : ORIGIN = 0x00106600, LENGTH = 0x00002200
 }
 
 ENTRY(_start)

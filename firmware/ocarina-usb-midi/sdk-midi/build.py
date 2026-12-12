@@ -36,6 +36,10 @@ def run(args):
         log.write(result.stdout + result.stderr)
     if result.returncode:
         print(result.stderr); raise SystemExit(result.returncode)
+if not args.returning and not args.trace_usb:
+    stock = pathlib.Path(os.environ.get("OCARINA_STOCK_APP", SCRATCH/"fw077_out_400/files/app.bin"))
+    run(["node","--experimental-strip-types",HERE/"music_tables.mjs",stock,BUILD/"music_tables.h"])
+    flags += ["-I"+str(BUILD)]
 objs=[]
 (BUILD/'compiler.log').write_text('')
 for name in ['usb', 'usb_phy', 'usb_setup', 'gpio_hw', 'gpio', 'efuse_otp', 'otp', 'icache']:
@@ -47,7 +51,7 @@ for name in ['usb', 'usb_phy', 'usb_setup', 'gpio_hw', 'gpio', 'efuse_otp', 'otp
     # lower the optimized IR intrinsic to a separately assembled ABI helper.
     patched=source.replace('@llvm.umin.i32','@ocarina_r1_umin').replace('@llvm.umin.i16','@ocarina_r1_umin16')
     ir.write_text(patched)
-    run([BIN/'pi32v2-clang', '-x', 'ir', '-target', 'pi32v2', '-Oz', '-mllvm', '-pi32v2-large-program=true', '-c', ir, '-o', out])
+    run([BIN/'pi32v2-clang', '-x', 'ir', '-target', 'pi32v2', '-Oz', '-mllvm', '-pi32v2-large-program=true', '-ffunction-sections', '-fdata-sections', '-c', ir, '-o', out])
     objs.append(out)
 usb_config_source=SDK/'apps/app/bsp/common/usb/device/usb_device_config.c'
 if args.trace_usb:
@@ -73,7 +77,7 @@ run([BIN/'pi32v2-ld.lld', '--gc-sections', *keep, '-T', HERE/('linker-ram.ld' if
 run([BIN/'pi32v2-objcopy', '-O', 'binary', BUILD/'probe.elf', BUILD/'probe.bin'])
 size=(BUILD/'probe.bin').stat().st_size
 if size > (0x5600 if args.ram else 0x30000): raise SystemExit('Image too large: '+str(size))
-manifest={'file':'probe.bin','size':size,'entry':0x101600 if args.ram else 0x04000100,'sha256':hashlib.sha256((BUILD/'probe.bin').read_bytes()).hexdigest(),'mode':('ram-boot-return' if args.recovery_only else 'ram-usb-trace') if args.trace_usb else ('ram-diagnostic' if args.returning else ('ram' if args.ram else 'flash-candidate')),'diagnostic_level':args.diag_level if args.returning else None,'status':'hardware-verified USB-MIDI firmware (see README)'}
+manifest={'file':'probe.bin','size':size,'entry':0x101600 if args.ram else 0x04000100,'sha256':hashlib.sha256((BUILD/'probe.bin').read_bytes()).hexdigest(),'mode':('ram-boot-return' if args.recovery_only else 'ram-usb-trace') if args.trace_usb else ('ram-diagnostic' if args.returning else ('ram' if args.ram else 'flash-candidate')),'diagnostic_level':args.diag_level if args.returning else None,'status':'Build artifact. See README for hardware test coverage.'}
 if args.trace_stop_after: manifest.update(mode='ram-usb-stage',trace_stop_after=args.trace_stop_after)
 (BUILD/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print('Image bytes:', size)
