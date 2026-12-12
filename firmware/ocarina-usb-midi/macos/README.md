@@ -1,6 +1,6 @@
 # Ocarina MIDI for Mac
 
-Local preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try Song Mode over USB. **Try Song Mode** lasts until unplugged. **Install Song Mode** and **Restore HORI 0.77** change flash memory permanently.
+Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try Song Mode over USB. **Try Song Mode** lasts until unplugged. **Install Song Mode** and **Restore HORI 0.77** change flash memory permanently.
 
 ## Try it
 
@@ -38,4 +38,8 @@ export HORI_UPDATER="$HOME/Downloads/NSX-261 update_V077.exe"
 
 Tested SDK revision was `86e63460d9254c6a07bc3782d48f48b54d9ef76f`. The script removes both HORI tables from the templates, bundles the SDK reader and checks the extracted ZIP, including libusb loading and image reconstruction. These tests do not access an instrument.
 
-The ad hoc signed ZIP in `build/` is for local testing. Before distribution, review redistribution rights for the SDK components and song content, review the privileged helper, validate USB operations on hardware, sign with Developer ID and notarize. Confirm both cold boots and recovery before treating this as a release.
+## Direct distribution
+
+The default build uses an ad hoc signature for local testing. For a Developer ID build, set `OCARINA_SIGN_ID` to a Developer ID Application identity and run `./build-preview.sh`. The helper, embedded libraries and app must use the same team. Set `NOTARY_PROFILE` to a notarytool Keychain profile, then run `./notarize.sh` to upload the signed preview to Apple. It staples the ticket, checks Gatekeeper and runs the tests against the extracted release ZIP. Publish only the versioned ZIP, never the intermediate preview archive.
+
+Review redistribution rights for the SDK components and song content, the privileged helper and signed hardware operation before public distribution. The Mac app is independent of HORI and Nintendo.

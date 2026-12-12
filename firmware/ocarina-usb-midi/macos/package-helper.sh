@@ -6,8 +6,18 @@ dest="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH"
 out="$PWD/build"
 mkdir -p "$dest/Helpers" "$dest/Resources" "$out"
 export HORI_UPDATER="${HORI_UPDATER:-$HOME/Downloads/NSX-261 update_V077.exe}"
+mkdir -p build/Ocarina.iconset
+env -u SDKROOT xcrun swift make-icon.swift
+iconutil -c icns build/Ocarina.iconset -o "$dest/Resources/Ocarina.icns"
 python3 prepare.py
 cp "$out/resources/Jieli-LICENSE.txt" "$dest/Resources/"
 cp /opt/homebrew/opt/libusb/COPYING "$dest/Resources/libusb-COPYING.txt"
-PYTHONPATH="$out/deps" python3 -m PyInstaller --noconfirm --log-level ERROR --onefile --paths ../tools  --specpath "$out" --workpath "$out/work" --distpath "$dest/Helpers"  --add-binary /opt/homebrew/lib/libusb-1.0.dylib:.  --add-data "$out/resources/uc03loader.bin:isd"  --add-data "$out/resources/ram.template:." --add-data "$out/resources/flash.template:." device.py
-codesign --force --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" --identifier cc.ocarinahero.installer.device "$dest/Helpers/device"
+identity="${OCARINA_SIGN_ID:--}"
+sign=(--sign "$identity")
+freeze=(--onefile)
+if [[ "$identity" != "-" ]]; then
+    sign+=(--options runtime --timestamp)
+    freeze+=(--codesign-identity "$identity")
+fi
+PYTHONPATH="$out/deps" python3 -m PyInstaller --noconfirm --log-level ERROR "${freeze[@]}" --paths ../tools  --specpath "$out" --workpath "$out/work" --distpath "$dest/Helpers"  --add-binary /opt/homebrew/lib/libusb-1.0.dylib:.  --add-data "$out/resources/uc03loader.bin:isd"  --add-data "$out/resources/ram.template:." --add-data "$out/resources/flash.template:." device.py
+codesign --force "${sign[@]}" --identifier cc.ocarinahero.installer.device "$dest/Helpers/device"

@@ -8,6 +8,7 @@ targets:
     platform: macOS
     sources:
       - Installer.swift
+      - Controls.swift
       - USBAccess.c
       - path: ../../../static/usb-c-port.webp
         buildPhase: resources
@@ -18,8 +19,12 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: cc.ocarinahero.songmode
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: 2
+        INFOPLIST_FILE: Icon.plist
+        ENABLE_HARDENED_RUNTIME: YES
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSRemovableVolumesUsageDescription: "In update mode your Ocarina appears as USB storage. Allow access to back up or try Song Mode."
+        INFOPLIST_KEY_NSRemovableVolumesUsageDescription: "In update mode your Ocarina appears as USB storage. Allow access to back up, try, install or restore firmware."
         SWIFT_OBJC_BRIDGING_HEADER: USBAccess.h
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) XCODE_USB"
         SWIFT_VERSION: "5.0"

@@ -16,6 +16,7 @@ struct Installer: App {
     var body: some Scene {
         Window("Ocarina MIDI", id: "main") { Setup() }
             .windowResizability(.contentSize)
+            .windowStyle(.hiddenTitleBar)
     }
 }
 
@@ -108,88 +109,112 @@ struct Setup: View {
     @State private var temporary = false
 
     private var busy: Bool { activity != nil }
+    private var ready: Bool { !reconnect && connection == .update }
+    private var verified: Bool { !tables.isEmpty }
+    private var canRestore: Bool { verified && currentPrefix == installImage }
+    private var canInstall: Bool { verified && currentPrefix == stockImage }
     private var guidance: String {
         if let activity { return activity }
         if connection == .midi && temporary {
-            return "Auto plays Zelda 5. In Free, tap one pad to play a song. Press PLAY to stop."
+            return "Auto plays Zelda 5. In Free, tap a pad to play a song. Press PLAY to stop."
         }
-        if connection == .update {
-            return reconnect ? "Unplug for two seconds before starting another operation." :
-                "Release PLAY and leave the pads clear. Keep USB connected until the operation finishes."
+        if connection == .unavailable { return "Check your USB cable and Mac permissions." }
+        if reconnect { return "Unplug for two seconds before the next operation." }
+        if ready { return "Release PLAY and keep the USB cable connected." }
+        return "Hold PLAY while connecting USB, then release it to enter update mode."
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 68, height: 68)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Ocarina MIDI").font(.system(size: 24, weight: .semibold))
+                HStack(spacing: 6) {
+                    Circle().fill(ready || connection == .midi || connection == .stock ? Color.green : .secondary)
+                        .frame(width: 7, height: 7)
+                    Text(connection.rawValue).foregroundStyle(.secondary)
+                }.accessibilityElement(children: .combine)
+            }
+            Spacer()
+            PortHelp()
+            Menu {
+                Link("Download HORI 0.77", destination: URL(string: "https://hori.jp/topics-/update/nsx-261/")!)
+                Button("Show backups in Finder") {
+                    NSWorkspace.shared.open(URL.applicationSupportDirectory.appending(path: "Ocarina MIDI/Backups"))
+                }.disabled(backup == nil)
+                Divider()
+                Button("Export Windows install image…") { exportImage() }.disabled(!verified)
+            } label: { Image(systemName: "ellipsis.circle").font(.title3) }
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .accessibilityLabel("More options").help("Downloads, backups and Windows export")
         }
-        return "Hold PLAY while connecting the USB cable, then release it. Keep the ocarina connected to this Mac."
+    }
+
+    private var actions: some View {
+        VStack(spacing: 0) {
+            InstallerRow(symbol: "doc.badge.gearshape", title: "HORI 0.77",
+                         detail: verified ? "Updater verified" : "The EXE is read locally, never run.",
+                         button: verified ? "Change…" : "Choose updater…",
+                         primary: !verified, complete: verified) { importing = true }
+            Divider().padding(.leading, 55)
+            InstallerRow(symbol: "externaldrive", title: "Firmware backup",
+                         detail: backup == nil ? "Required for permanent changes." : "Rechecked before writing.",
+                         button: "Back up", enabled: ready, primary: verified && backup == nil,
+                         complete: backup != nil) {
+                run("backup", label: "Comparing two reads. Keep USB connected.")
+            }
+            Divider().padding(.leading, 55)
+            InstallerRow(symbol: "music.note", title: "Try Song Mode",
+                         detail: "Runs until you unplug the ocarina.", button: "Try now",
+                         enabled: ready && verified, primary: backup != nil) {
+                run("try", input: tables, label: "Loading Song Mode. Keep USB connected.")
+            }
+            if canInstall || canRestore {
+                Divider().padding(.leading, 55)
+                InstallerRow(symbol: canRestore ? "arrow.uturn.backward" : "arrow.down.to.line",
+                             title: canRestore ? "Restore HORI 0.77" : "Install Song Mode",
+                             detail: canRestore ? "Return to the original USB gamepad." : "Keep MIDI and songs after unplugging.",
+                             button: canRestore ? "Restore…" : "Install…", enabled: ready && backup != nil) {
+                    confirm(canRestore ? "restore" : "install")
+                }
+            }
+        }
+        .background(.background, in: .rect(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.quaternary) }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Ocarina MIDI").font(.largeTitle.bold())
-                Spacer()
-                Text("NSX-261").font(.caption.monospaced()).foregroundStyle(.secondary)
-            }
-            if let url = Bundle.main.url(forResource: "usb-c-port", withExtension: "webp"),
-               let image = NSImage(contentsOf: url) {
-                Image(nsImage: image).resizable().scaledToFill()
-                    .frame(width: 422, height: 162).clipped()
-                    .clipShape(.rect(cornerRadius: 12))
-                    .accessibilityLabel("USB-C port inside the battery compartment")
-            }
-            HStack {
-                Label("Song Mode", systemImage: "music.note").font(.headline)
-                Spacer()
-                if tables.isEmpty {
-                    Button("Choose updater…") { importing = true }
-                } else {
-                    Label("Verified", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                }
-            }
-            if tables.isEmpty {
-                Text("Select HORI 0.77. The app reads the EXE without running it.").fixedSize(horizontal: false, vertical: true)
-                Link("Get the HORI updater", destination: URL(string: "https://hori.jp/topics-/update/nsx-261/")!)
-            } else {
-                Button("Save Windows install image…") { exportImage() }
-                    .buttonStyle(.link)
-                    .help("Save song-mode.bin for the separate Windows flashing tool.")
-            }
-            Divider()
-            HStack {
-                Label(connection.rawValue, systemImage: "cable.connector").font(.headline)
-                Spacer()
+        VStack(alignment: .leading, spacing: 14) {
+            header
+            HStack(spacing: 10) {
                 if busy { ProgressView().controlSize(.small) }
+                Text(guidance).fixedSize(horizontal: false, vertical: true)
+            }.padding(.horizontal, 5)
+            actions
+            if backup != nil && verified && !canInstall && !canRestore {
+                Text("Unsupported layout. Use the official Windows updater to return to HORI 0.77.")
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(guidance).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Back up") { run("backup", label: "Reading and comparing two copies. Keep USB connected.") }
-                    .help("Save the current firmware in Application Support.")
-                Spacer()
-                Button("Try Song Mode") {
-                    run("try", input: tables, label: "Loading Song Mode. Keep USB connected.")
+                if !verified && message.isEmpty {
+                    Link("Get HORI 0.77", destination: URL(string: "https://hori.jp/topics-/update/nsx-261/")!).foregroundStyle(Color.accentColor)
+                } else if message.isEmpty {
+                    Text("NSX-261").monospaced()
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(tables.isEmpty)
-                .help("Runs until USB power is removed.")
-            }
-            .disabled(reconnect || connection != .update)
-            if !tables.isEmpty {
-                HStack {
-                    Button("Restore HORI 0.77…") { confirm("restore") }.disabled(currentPrefix != installImage)
-                    Spacer()
-                    Button("Install Song Mode…") { confirm("install") }.disabled(currentPrefix != stockImage)
+                if !message.isEmpty {
+                    Text(message).fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                 }
-                .disabled(backup == nil || reconnect || connection != .update)
-            }
-            if backup != nil && !tables.isEmpty && currentPrefix != installImage && currentPrefix != stockImage {
-                Text("Unsupported layout. Use the official Windows updater to return to HORI 0.77.").fixedSize(horizontal: false, vertical: true)
-            }
-            Text(message.isEmpty ? (backup == nil ? "Back up before making permanent changes." : "Try Song Mode lasts until unplugged.") : message)
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if let saved {
-                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([saved]) }
-                    .buttonStyle(.link)
-            }
+                Spacer(minLength: 0)
+                if let saved {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([saved]) }
+                        .buttonStyle(.link).fixedSize()
+                }
+            }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, 5)
         }
         .disabled(busy)
-        .padding(26).frame(width: 474)
+        .padding(22).frame(width: 490)
         .interactiveDismissDisabled(busy)
         .alert(pending == "install" ? "Install Song Mode permanently?" : "Restore HORI 0.77?", isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
@@ -232,7 +257,6 @@ struct Setup: View {
         guard let url = recent?.0, let bytes = try? Data(contentsOf: url), bytes.count == 524288 else { return }
         backup = url
         currentPrefix = bytes.subdata(in: 8192..<20480)
-        message = "Recent backup found. The app will compare it with the device before writing."
     }
 
     func confirm(_ mode: String) {
@@ -279,6 +303,7 @@ struct Setup: View {
                 case "install", "restore":
                     reconnect = true
                     backup = nil
+                    currentPrefix = Data()
                     guard data.count == 64 else { throw CocoaError(.fileReadCorruptFile) }
                     let name = action == "install" ? "Song Mode" : "HORI 0.77"
                     message = "\(name) verified on flash. Reconnect normally without PLAY to test startup."
@@ -310,7 +335,7 @@ struct Setup: View {
                 }
             } catch {
                 if ["backup", "try", "install", "restore"].contains(action) { reconnect = true }
-                if Lifecycle.writing { backup = nil }
+                if Lifecycle.writing { backup = nil; currentPrefix = Data() }
                 message = error.localizedDescription
             }
         }
