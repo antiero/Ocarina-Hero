@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createMidiIn, createMidiOut } from './midi';
+import { createMidiOut } from './midi';
 import type { NoteEvent } from './performer';
 
 type Sent = { data: number[]; ts?: number };
@@ -15,22 +15,8 @@ class FakePort {
   }
 }
 
-class FakeInput extends EventTarget {
-  state = 'connected';
-  constructor(public id: string, public name: string) {
-    super();
-  }
-  emit(data: number[], timeStamp = 500) {
-    const ev = new Event('midimessage') as Event & { data: Uint8Array };
-    ev.data = new Uint8Array(data);
-    Object.defineProperty(ev, 'timeStamp', { value: timeStamp });
-    this.dispatchEvent(ev);
-  }
-}
-
 class FakeAccess extends EventTarget {
   outputs = new Map<string, FakePort>();
-  inputs = new Map<string, FakeInput>();
   add(p: FakePort) {
     this.outputs.set(p.id, p);
     this.#fire(p);
@@ -240,58 +226,5 @@ describe('createMidiOut', () => {
       await expect(midi.enable()).resolves.toBeUndefined();
       expect(midi.status).toBe('off');
     });
-  });
-});
-
-describe('createMidiIn', () => {
-  function setupIn(inputs: FakeInput[] = [new FakeInput('in-1', 'HORI Ocarina MIDI'), new FakeInput('in-2', 'Keyboard')]) {
-    const access = new FakeAccess();
-    for (const p of inputs) access.inputs.set(p.id, p);
-    const nav = { requestMIDIAccess: vi.fn(async () => access) } as unknown as Navigator;
-    return { access, nav, inputs, midiIn: createMidiIn(nav) };
-  }
-
-  it('reports unsupported without requestMIDIAccess', () => {
-    expect(createMidiIn({} as Navigator).status).toBe('unsupported');
-  });
-
-  it('listens to all connected inputs by default and parses note-on, note-off, and panic', async () => {
-    const { midiIn, inputs } = setupIn();
-    const msgs: unknown[] = [];
-    midiIn.onMessage((m) => msgs.push(m));
-
-    await midiIn.enable();
-    expect(midiIn.status).toBe('ready');
-    expect(midiIn.selected).toBe('all');
-
-    inputs[0].emit([0x90, 74, 110], 100);
-    inputs[0].emit([0x90, 74, 0], 200);
-    inputs[1].emit([0x82, 60, 0], 300);
-    inputs[0].emit([0xb0, 123, 0], 400);
-
-    expect(msgs).toEqual([
-      { type: 'on', midi: 74, velocity: 110, channel: 1, t: 100 },
-      { type: 'off', midi: 74, channel: 1, t: 200 },
-      { type: 'off', midi: 60, channel: 3, t: 300 },
-      { type: 'panic', channel: 1, t: 400 }
-    ]);
-  });
-
-  it('filters to a single selected input or disables with null', async () => {
-    const { midiIn, inputs } = setupIn();
-    const msgs: unknown[] = [];
-    midiIn.onMessage((m) => msgs.push(m));
-    await midiIn.enable();
-
-    midiIn.select('in-1');
-    inputs[0].emit([0x90, 62, 90], 10);
-    inputs[1].emit([0x90, 64, 90], 20);
-    expect(msgs).toHaveLength(1);
-    expect(localStorage.getItem('oh.midi.in')).toBe('in-1');
-
-    midiIn.select(null);
-    expect(midiIn.status).toBe('off');
-    inputs[0].emit([0x90, 62, 90], 30);
-    expect(msgs).toHaveLength(1);
   });
 });

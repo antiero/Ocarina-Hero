@@ -11,12 +11,6 @@
 
 	onMount(() => {
 		session.reconnect().catch(() => {});
-		navigator.permissions
-			?.query({ name: 'midi' as PermissionName })
-			.then((res) => {
-				if (res.state === 'granted') session.enableMidi().catch(() => {});
-			})
-			.catch(() => {});
 
 		const keyboard = createKeyboardController((mask, play) => {
 			session.setKeyboardInput(mask, play);

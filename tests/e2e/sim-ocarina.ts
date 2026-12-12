@@ -92,20 +92,9 @@ export async function installOcarinaSim(page: Page): Promise<void> {
 		midiOutput.open = async () => {};
 		midiOutput.close = async () => {};
 
-		const midiInput = Object.assign(new EventTarget(), {
-			id: 'ocarina-midi-in-1',
-			name: 'HORI Electric Ocarina MIDI',
-			type: 'input',
-			state: 'connected',
-			connection: 'open',
-			open: async () => {},
-			close: async () => {}
-		});
-
 		const outputs = new Map([[midiOutput.id, midiOutput]]);
-		const inputs = new Map([[midiInput.id, midiInput]]);
 		const midiAccess = Object.assign(new EventTarget(), {
-			inputs,
+			inputs: new Map(),
 			outputs,
 			sysexEnabled: false
 		});
@@ -147,13 +136,6 @@ export async function installOcarinaSim(page: Page): Promise<void> {
 				Object.defineProperty(ev, 'timeStamp', { value: ts });
 				ts += 10;
 				fakeHid.dispatchEvent(ev);
-			},
-			midiIn(data: number[]) {
-				const ev = new Event('midimessage') as Event & { data: Uint8Array; timeStamp: number };
-				Object.defineProperty(ev, 'data', { value: new Uint8Array(data) });
-				Object.defineProperty(ev, 'timeStamp', { value: ts });
-				ts += 10;
-				midiInput.dispatchEvent(ev);
 			}
 		};
 	});

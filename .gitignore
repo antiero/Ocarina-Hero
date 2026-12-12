@@ -12,6 +12,3 @@ playwright-report/
 vite.config.ts.timestamp-*
 .claude/
 *.pyc
-__pycache__/
-firmware/**/build*/
-firmware/**/toolchain
