@@ -73,7 +73,9 @@ def main():
     if not args.run:
         parser.print_help();return 0
     root=Path(__file__).resolve().parents[1]
-    image=validated_probe(root)
+    return run_image(root, validated_probe(root))
+
+def run_image(root, image):
     payload=b''.join(decode_mengli(image[i:i+512]) for i in range(0,len(image),512))
     print('RAM probe build ID:',hashlib.sha256(image).hexdigest()[:12],flush=True)
     print('RAM probe:',len(image),'bytes; entry',hex(BASE),flush=True)

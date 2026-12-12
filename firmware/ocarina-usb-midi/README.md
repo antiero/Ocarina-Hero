@@ -9,6 +9,7 @@ Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, ch
 | What you want to do | Guide |
 | --- | --- |
 | Use Ocarina Hero with the original firmware | [Connect over WebHID](../../README.md#connecting-the-ocarina) |
+| Try the native Mac preview | [Ocarina MIDI for Apple silicon](macos/README.md) |
 | Back up and try the new firmware until unplugged | [Mac setup and temporary test](guides/mac.md) |
 | Keep the new firmware after unplugging | [Permanent installation on Windows](guides/windows.md) |
 | Check the result or return to HORI firmware | [First play and recovery](guides/recovery.md) |

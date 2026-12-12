@@ -118,7 +118,13 @@ def main():
     if not args.load_helper:
         parser.print_help()
         return 0
-    root=Path(__file__).resolve().parents[1]
+    with RAMHelperBOT() as transport:
+        start_reader(transport, Path(__file__).resolve().parents[1])
+        if args.backup_flash:
+            backup_flash(transport,Path(__file__).resolve().parents[1])
+    return 0
+
+def start_reader(transport, root):
     container=(root/'isd/uc03loader.bin').read_bytes()
     payload=container[160:]
     if len(container)!=22176 or len(payload)!=LENGTH or hashlib.sha256(payload).hexdigest()!=PAYLOAD_SHA256:
@@ -131,41 +137,39 @@ def main():
         raise RuntimeError('Helper ROM-call relocation mismatch')
     print('Vendor helper verified:',LENGTH,'bytes; RAM entry',hex(BASE),flush=True)
     print('RAM upload, flash identity and optional backup reads only. Start after unplug/replug holding PLAY.',flush=True)
-    with RAMHelperBOT() as transport:
-        transport.payload=payload
-        for offset in range(0,len(payload),512):
-            block=payload[offset:offset+512]
-            command=bytearray(cdb(b'\xfb\x06',BASE+offset,len(block)))
-            command[8]=0
-            command[9:11]=binascii.crc_hqx(block,0).to_bytes(2,'little')
-            transport.helper_command(bytes(command),data_out=block)
-            # Bootloader decrypts uploads, encrypts reads, then restores RAM.
-            back=transport.helper_command(cdb(b'\xfd\x07',BASE+offset,len(block)),size=len(block))
-            if back!=block:
-                raise RuntimeError(f'Encrypted helper readback mismatch at {BASE+offset:#x}; helper was NOT executed')
-            if (offset+len(block))%4096==0 or offset+len(block)==len(payload):
-                print('RAM uploaded and readback verified:',offset+len(block),'/',len(payload),flush=True)
-        print('Executing vendor helper in RAM (SPI NOR, divider 8)...',flush=True)
-        transport.helper_command(b'\xfb\x08'+BASE.to_bytes(4,'big')+b'\x00\x81'+b'\xff'*8,size=16)
-        online=transport.helper_command(b'\xfc\x0a'+b'\xff'*14,size=16)
-        ident=transport.helper_command(b'\xfc\x0b'+b'\xff'*14,size=16)
-        print('Online response:',online.hex(' '),flush=True)
-        print('Flash ID response:',ident.hex(' '),flush=True)
-        flash_id=parse_flash_identity(online,ident)
-        print(f'Flash ID: {flash_id:06x}',flush=True)
-        if flash_id!=0x856013:
-            raise RuntimeError('Unexpected flash ID; no further commands sent')
-        # Repeat the authoritative query; reserved/uninitialised bytes may differ.
-        online_repeat=transport.helper_command(b'\xfc\x0a'+b'\xff'*14,size=16)
-        if parse_flash_identity(online_repeat,ident)!=flash_id:
-            raise RuntimeError('Authoritative flash ID changed between queries')
-        print('Flash ID confirmed by repeated FC0A and defined FC0B bytes.',flush=True)
-        transport.helper_ready=True
-        print('Native Mac RAM helper and flash identification confirmed.',flush=True)
-        if args.backup_flash:
-            backup_flash(transport,root)
-        print('Firmware flash was not programmed.',flush=True)
-    return 0
+    before=transport.helper_command(cdb(b'\xfd\x07',BASE,64),size=64)
+    if before[:10]==clear[:10]:
+        raise RuntimeError('Reader already running. Reconnect holding PLAY.')
+    transport.payload=payload
+    for offset in range(0,len(payload),512):
+        block=payload[offset:offset+512]
+        command=bytearray(cdb(b'\xfb\x06',BASE+offset,len(block)))
+        command[8]=0
+        command[9:11]=binascii.crc_hqx(block,0).to_bytes(2,'little')
+        transport.helper_command(bytes(command),data_out=block)
+        # Bootloader decrypts uploads, encrypts reads, then restores RAM.
+        back=transport.helper_command(cdb(b'\xfd\x07',BASE+offset,len(block)),size=len(block))
+        if back!=block:
+            raise RuntimeError(f'Encrypted helper readback mismatch at {BASE+offset:#x}; helper was NOT executed')
+        if (offset+len(block))%4096==0 or offset+len(block)==len(payload):
+            print('RAM uploaded and readback verified:',offset+len(block),'/',len(payload),flush=True)
+    print('Executing vendor helper in RAM (SPI NOR, divider 8)...',flush=True)
+    transport.helper_command(b'\xfb\x08'+BASE.to_bytes(4,'big')+b'\x00\x81'+b'\xff'*8,size=16)
+    online=transport.helper_command(b'\xfc\x0a'+b'\xff'*14,size=16)
+    ident=transport.helper_command(b'\xfc\x0b'+b'\xff'*14,size=16)
+    print('Online response:',online.hex(' '),flush=True)
+    print('Flash ID response:',ident.hex(' '),flush=True)
+    flash_id=parse_flash_identity(online,ident)
+    print(f'Flash ID: {flash_id:06x}',flush=True)
+    if flash_id!=0x856013:
+        raise RuntimeError('Unexpected flash ID; no further commands sent')
+    # Repeat the authoritative query; reserved/uninitialised bytes may differ.
+    online_repeat=transport.helper_command(b'\xfc\x0a'+b'\xff'*14,size=16)
+    if parse_flash_identity(online_repeat,ident)!=flash_id:
+        raise RuntimeError('Authoritative flash ID changed between queries')
+    print('Flash ID confirmed by repeated FC0A and defined FC0B bytes.',flush=True)
+    transport.helper_ready=True
+    print('Native Mac RAM helper and flash identification confirmed.',flush=True)
 
 if __name__=='__main__':
     try:

@@ -1,0 +1,42 @@
+name: Ocarina MIDI
+options:
+  deploymentTarget:
+    macOS: "14.0"
+targets:
+  Ocarina MIDI:
+    type: application
+    platform: macOS
+    sources:
+      - Installer.swift
+      - USBAccess.c
+      - path: ../../../static/usb-c-port.webp
+        buildPhase: resources
+    dependencies:
+      - sdk: IOKit.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cc.ocarinahero.songmode
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSRemovableVolumesUsageDescription: "In update mode your Ocarina appears as USB storage. Allow access to back up or try Song Mode."
+        SWIFT_OBJC_BRIDGING_HEADER: USBAccess.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) XCODE_USB"
+        SWIFT_VERSION: "5.0"
+        ARCHS: arm64
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      - name: Build and sign USB helper
+        basedOnDependencyAnalysis: false
+        script: |
+          /bin/bash "$SRCROOT/package-helper.sh"
+        outputFiles:
+          - "$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/device"
+schemes:
+  Ocarina MIDI:
+    build:
+      targets:
+        Ocarina MIDI: all
+    run:
+      config: Debug

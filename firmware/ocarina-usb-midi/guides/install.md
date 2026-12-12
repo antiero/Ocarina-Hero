@@ -13,7 +13,8 @@ Custom firmware gives you a direct USB MIDI input for a DAW and sound from the o
 
 The source is available. There is no public download containing everything needed to install it. The tested setup used one **HORI Electric Ocarina of Time NSX-261**, HORI firmware 0.77 as the reference, an Apple silicon Mac and Windows in UTM.
 
-- **For a temporary test**, you need the [Mac build inputs](mac.md#what-you-need) or a matching RAM build and manifest from a trusted builder. Turning off USB power ends the test.
+- **With a local [Mac preview](../macos/README.md)**, use the official 0.77 updater to try Song Mode until unplugged. The preview cannot flash the instrument.
+- **For a temporary test from Terminal**, you need the [Mac build inputs](mac.md#what-you-need) or a matching RAM build and manifest from a trusted builder. Turning off USB power ends the test.
 - **For a permanent install**, you also need the [Windows vendor kit](windows.md#prepare-the-files), the separate flash build and a verified backup. A Windows-only backup workflow has not been tested here.
 - **If you only have this repository**, stop here. It omits proprietary SDK objects, the unpacked stock application, device keys and the Windows flashing tools. HORI’s [official updater](https://hori.jp/topics-/update/nsx-261/) installs HORI firmware. It cannot install the custom image.
 
