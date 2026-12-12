@@ -44,8 +44,12 @@ void usb_slave_resume(usb_dev id) { (void)id; }
 #define SDA_BIT  (1u << 8)
 #define PLAY_BIT (1u << 2)
 
+static void speaker_service(void);
+
+/* Bound the time spent bit-banging a six-byte touch transaction.
+ * Yield to the DAC only with SCL low, between bytes. */
 static void i2c_delay(void) {
-    for (volatile int i = 0; i < 120; i++) { }
+    for (volatile int i = 0; i < 60; i++) { }
 }
 static void scl_h(void) {
     JL_PORTB->DIR |= SCL_BIT;
@@ -62,6 +66,8 @@ static int  sda_r(void) { return (JL_PORTB->IN & SDA_BIT) ? 1 : 0; }
 
 static void i2c_start(void) { sda_h(); scl_h(); sda_l(); scl_l(); }
 static void i2c_stop(void)  { scl_l(); sda_l(); scl_h(); sda_h(); }
+
+#include "mode_switch.h"
 
 static void i2c_init(void) {
     /* Stock 0.77 (0x7fca..0x7fe4): PA3 active-low high-drive power switch (P-MOSFET rail)! */
@@ -101,6 +107,7 @@ static int i2c_write_byte(u8 b) {
     scl_h();
     int ack = !sda_r();
     scl_l();
+    speaker_service();
     return ack;
 }
 
@@ -117,6 +124,7 @@ static u8 i2c_read_byte(int ack) {
     if (ack) sda_l(); else sda_h();
     scl_h(); scl_l();
     sda_h();
+    speaker_service();
     return b;
 }
 
@@ -264,6 +272,10 @@ static void check_play_bootloader(void) {
         for (;;) { }
     }
 }
+#if !defined(RETURN_DIAGNOSTIC) && !defined(USB_TRACE)
+#include "performance.h"
+#endif
+
 int main(void) {
 #ifdef RETURN_DIAGNOSTIC
     volatile u32 *mail = (volatile u32 *)0x108800;
@@ -377,140 +389,8 @@ int main(void) {
     ocarina_trace_finish();
 #else
     i2c_init();
-    u32 poll_div = 0;
-    int active_note = -1;
-    int pending_note = -1;
-    u32 pending_count = 0;
-    /* Defaults matching ocarinahero.cc: Zelda 5 + Tap-to-Play (PLAY breath OFF) */
-    int mode_hori = 0;
-    int tap_to_play = 1;
-    int prev_thumb_play = 0;
-    int tel_on = 0;            /* CC 104: opt-in live pad/PLAY state stream (ch 16) */
-    u32 tel_last = 0xFFFFu;
-    for (;;) {
-        wdt_clear();
-        jiffies = maskrom_get_jiffies();
-        usb_isr(0);
-
-        /* Non-blocking USB-MIDI RX for mode configuration:
-         * - CC 102: 0..63 = Zelda 5, 64..127 = Full 12-Hole Ocarina
-         * - CC 103: 0..63 = Tap-to-Play (PLAY breath OFF), 64..127 = PLAY Breath ON
-         * - Program Change 0..3: 0=Zelda+Tap, 1=Hori+Tap, 2=Zelda+Breath, 3=Hori+Breath
-         */
-        struct usb_device_t *dev = usb_id2device(0);
-        if (dev && dev->bDeviceStates == 4 && (usb_read_rxcsr(0, 1) & 1u)) {
-            u8 rx[64];
-            u32 n = usb_g_bulk_read(0, 1, rx, sizeof(rx), 0);
-            int mode_changed = 0;
-            for (u32 off = 0; off + 3 < n; off += 4) {
-                u8 st = rx[off + 1] & 0xF0u;
-                u8 d1 = rx[off + 2] & 0x7Fu;
-                u8 d2 = rx[off + 3] & 0x7Fu;
-                if (st == 0xB0u) {
-                    if (d1 == 102u) { int nh = (d2 >= 64u); if (nh != mode_hori) { mode_hori = nh; mode_changed = 1; } }
-                    else if (d1 == 103u) { int nt = (d2 < 64u); if (nt != tap_to_play) { tap_to_play = nt; mode_changed = 1; } }
-                    else if (d1 == 104u) { tel_on = (d2 >= 64u); tel_last = 0xFFFFu; }
-                } else if (st == 0xC0u && d1 < 4u) {
-                    int nh = (d1 & 1u) ? 1 : 0;
-                    int nt = (d1 & 2u) ? 0 : 1;
-                    if (nh != mode_hori || nt != tap_to_play) { mode_hori = nh; tap_to_play = nt; mode_changed = 1; }
-                }
-            }
-            if (mode_changed) {
-                if (active_note >= 0 && !(usb_read_txcsr(0, 1) & 1u)) {
-                    send_usb_midi(0x08, 0x80, (u8)active_note, 0);
-                    active_note = -1;
-                }
-                pending_note = -1;
-                pending_count = 0;
-            }
-        }
-
-        if (++poll_div >= 200u) {
-            poll_div = 0;
-            u16 mask = 0;
-            if (read_touch_mask(&mask)) {
-                mask &= 0x0FFFu;
-                int play = ((JL_PORTB->IN & PLAY_BIT) == 0);
-
-                /* Hardware shortcut: hold both underside thumbs (lt+rt only, 0x090) + click PLAY
-                 * to toggle PLAY Breath Trigger OFF <-> ON without needing an app. */
-                int thumb_play = (mask == THUMBS_ONLY_MASK) && play;
-                if (thumb_play && !prev_thumb_play) {
-                    tap_to_play = !tap_to_play;
-                    if (active_note >= 0 && !(usb_read_txcsr(0, 1) & 1u)) {
-                        send_usb_midi(0x08, 0x80, (u8)active_note, 0);
-                        active_note = -1;
-                    }
-                    pending_note = -1;
-                    pending_count = 0;
-                }
-                prev_thumb_play = thumb_play;
-
-                /* Exact Performer.frame() activation rule from ocarinahero.cc */
-                int has_pad = mode_hori ? (mask != 0u) : ((mask & ZELDA_NOTE_MASK) != 0u);
-                int active = (play && (!(!mode_hori) || has_pad)) || (tap_to_play && has_pad);
-                if (!active) {
-                    if (active_note >= 0 && !(usb_read_txcsr(0, 1) & 1u)) {
-                        send_usb_midi(0x08, 0x80, (u8)active_note, 0);
-                        active_note = -1;
-                    }
-                    pending_note = -1;
-                    pending_count = 0;
-                } else {
-                    int note = mode_hori ? lookup_hori(mask) : lookup_zelda(mask);
-                    if (note < 0) {
-                        pending_note = -1;
-                        pending_count = 0;
-                    } else if (active_note < 0) {
-                        /* Instant attack when starting from silence */
-                        if (!(usb_read_txcsr(0, 1) & 1u)) {
-                            send_usb_midi(0x09, 0x90, (u8)note, 100);
-                            active_note = note;
-                            pending_note = -1;
-                            pending_count = 0;
-                        }
-                    } else if (note == active_note) {
-                        pending_note = -1;
-                        pending_count = 0;
-                    } else {
-                        if (note != pending_note) {
-                            pending_note = note;
-                            pending_count = 1;
-                        } else if (pending_count < 2u) {
-                            ++pending_count;
-                        } else if (!(usb_read_txcsr(0, 1) & 1u)) {
-                            if (dev && dev->bDeviceStates == 4) {
-                                u8 pkt[8] = {
-                                    0x09, 0x90, (u8)note, 100,
-                                    0x08, 0x80, (u8)active_note, 0
-                                };
-                                usb_g_bulk_write(0, 1, pkt, 8);
-                                active_note = note;
-                                pending_note = -1;
-                                pending_count = 0;
-                            }
-                        }
-                    }
-                }
-
-                /* Opt-in telemetry (CC 104 = 127): raw 12-bit pad mask + PLAY on channel 16.
-                 * CC 20 = mask bits 0..6, CC 21 = mask bits 7..11 | PLAY<<5. */
-                if (tel_on) {
-                    u32 state = (u32)mask | ((u32)play << 12);
-                    if (state != tel_last && dev && dev->bDeviceStates == 4 &&
-                        !(usb_read_txcsr(0, 1) & 1u)) {
-                        u8 pkt[8] = {
-                            0x0B, 0xBF, 20, (u8)(mask & 0x7Fu),
-                            0x0B, 0xBF, 21, (u8)(((mask >> 7) & 0x1Fu) | ((u32)play << 5))
-                        };
-                        usb_g_bulk_write(0, 1, pkt, 8);
-                        tel_last = state;
-                    }
-                }
-            }
-        }
-    }
+    perform();
 #endif
 #endif
+    return 0;
 }

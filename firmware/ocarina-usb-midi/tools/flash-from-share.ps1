@@ -13,7 +13,7 @@ $Hash = (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash
 if ($Hash -ne $ExpectedSha256) { throw 'Candidate hash mismatch' }
 $Isd = Join-Path $Local 'isd'
 New-Item -ItemType Directory -Force -Path $Isd | Out-Null
-foreach ($Name in @('isd_download.exe','uc03loader.bin','usbboot.bin','uboot.boot','dir_eq','chipkey.key','isd_config.ini')) {
+foreach ($Name in @('isd_download.exe','uc03loader.bin','usbboot.bin','uboot.boot','ota.bin','dir_eq','chipkey.key','isd_config.ini')) {
     Copy-Item -LiteralPath (Join-Path (Join-Path $Share 'isd') $Name) -Destination (Join-Path $Isd $Name) -Force
 }
 $Target = Join-Path $Isd 'app.bin'

@@ -1,7 +1,7 @@
 MEMORY
 {
     app_code (rx) : ORIGIN = 0x04000100, LENGTH = 0x00030000
-    ram0     (rw) : ORIGIN = 0x00100100, LENGTH = 0x000099DC
+    ram0    (rwx) : ORIGIN = 0x00101600, LENGTH = 0x00006000
 }
 
 ENTRY(_start)
@@ -41,14 +41,15 @@ _MASK_MEM_BEGIN = ABSOLUTE(0x10a000);
 
 SECTIONS
 {
-    .text : ALIGN(4)
+    .boot : ALIGN(4)
     {
         KEEP(*(.start))
-        *(.text .text.*)
-        *(.rodata .rodata.*)
         . = ALIGN(4);
     } > app_code
 
+    /* startup.S copies these words before calling main. Keep USB, touch,
+       synthesis and the waveform tables in SRAM as in the live RAM test.
+       Leave the bootloader and the 0x107600..0x107f00 stack area alone. */
     .ramcode : ALIGN(4)
     {
         _sramcode = .;
@@ -56,6 +57,9 @@ SECTIONS
         *(*.cache.L1 *.cache.L2)
         . = ALIGN(4);
         _CLK_CODE_END = .;
+        *(.text .text.*)
+        *(.rodata .rodata.*)
+        . = ALIGN(4);
         _eramcode = .;
     } > ram0 AT > app_code
 
@@ -70,7 +74,9 @@ SECTIONS
     } > ram0 AT > app_code
 
     _sdata_load = LOADADDR(.data);
-    ASSERT(_ebss < 0x00108ac0, "RAM overlaps reserved 4 KiB stack")
+    ASSERT(_ebss <= 0x00107600, "RAM overlaps reserved stack")
+    ASSERT(LOADADDR(.ramcode) == ADDR(.boot) + SIZEOF(.boot), "Unexpected flash gap")
+    ASSERT(main >= _sramcode && main < _eramcode, "Playback must run in SRAM")
 
     .bss (NOLOAD) : ALIGN(4)
     {

@@ -4,10 +4,27 @@ Class-compliant **USB-MIDI 1.0** firmware and native macOS RAM loader/tools for 
 
 ## Features & Play Modes
 
-Built in [`sdk-midi/main.c`](./sdk-midi/main.c) to match [`ocarinahero.cc`](../../src/lib/engine/performer.ts):
+**Auto** plays Zelda 5. **Free** selects Song Mode. Both use the built-in speaker and send the same notes over USB MIDI. CC 102 and Program Change still select manual fingerings until the switch moves or the device restarts.
 
-1. **Zelda 5 + Tap-to-Play (Default on startup):**
-   - Tapping any mirrored left/right pad sounds its note immediately (`0 ms` attack, `NoteOff` on release) without needing to press `PLAY`:
+### Song Mode
+
+Lift all fingers, including thumbs, and tap one pad. Release it to let the song finish. Tap another pad to replace the song or tap the same one again to restart it. Press PLAY to stop. Holding a pad does not loop the song.
+
+The sequence follows the twelve masks at offset 0x2416a in HORI 0.77 and the [manual](https://hori.jp/manual/nsx-261/) on page 6. Pad names follow Ocarina Hero. The notes, rests and 90 bpm tempo come from [the songbook](../../src/lib/engine/hori-book.ts).
+
+| Pad | Song | Pad | Song |
+|---|---|---|---|
+| Right index | Zelda’s Lullaby | Left index | Minuet of Forest |
+| Right middle | Song of Time | Left middle | Bolero of Fire |
+| Right ring | Sun’s Song | Left ring | Serenade of Water |
+| Right pinky | Song of Storms | Left pinky | Requiem of Spirit |
+| Small right | Epona’s Song | Left thumb | Nocturne of Shadow |
+| Small left | Saria’s Song | Right thumb | Prelude of Light |
+
+### Manual playing
+
+1. **Zelda 5 + Tap-to-Play:**
+   - Tapping any mirrored left/right pad sounds its note (`NoteOff` on release) without needing to press `PLAY`:
      - **Small Left / Right (`L`)** → `D4` (MIDI `62`)
      - **Left / Right Pinky (`R`)** → `F4` (MIDI `65`)
      - **Left / Right Ring (`A`)** → `A4` (MIDI `69`)
@@ -15,7 +32,7 @@ Built in [`sdk-midi/main.c`](./sdk-midi/main.c) to match [`ocarinahero.cc`](../.
      - **Left / Right Middle (`X`)** → `D5` (MIDI `74`)
    - **Underside Thumb Pitch Bends:** Left Thumb = `-1` semitone, Right Thumb = `+1` semitone.
 2. **Full 12-Hole Chromatic Ocarina Mode:**
-   - All 28 HORI chromatic fingerings (`Low A3` = MIDI `57` through `High A5` = MIDI `81`), with smooth 2-poll (~20 ms) transition settling and atomic legato transitions (`NoteOn` + previous `NoteOff`).
+   - The 28 HORI chromatic fingerings (`Low A3` = MIDI `57` through `High A5` = MIDI `81`), with three-sample transition settling and atomic legato transitions (`NoteOn` + previous `NoteOff`).
 3. **Live Mode & Breath-Trigger Switching (no reflashing required):**
    - **Pictorial Web Companion:** Open [`tools/ocarina_midi_control.html`](./tools/ocarina_midi_control.html) in Chrome or Edge to view live pad/note lighting on the Ocarina diagram and toggle modes in one click.
    - **USB-MIDI Control Messages (Channel 1):**
@@ -38,6 +55,7 @@ Built in [`sdk-midi/main.c`](./sdk-midi/main.c) to match [`ocarinahero.cc`](../.
   - **12-Pad Bitmask (`((b0 & 0x0F) << 8) | b1`):**
     `0=rs`, `1=rm`, `2=rr`, `3=rp`, `4=rt`, `5=ri`, `6=ls`, `7=lt`, `8=li`, `9=lm`, `10=lr`, `11=lp`.
 - **Buttons & Bootloader:**
+  - `PA0` = mode switch (Free low, Auto high). Digital input with both pulls disabled. Changes settle over three consecutive polls. On 12 December 2026, a RAM probe confirmed four consecutive PA0 transitions on an NSX-261. The player verified both fingering modes in RAM and confirmed operation after permanent installation. The device enumerated as Ocarina USB-MIDI and sent notes after a normal USB reconnect.
   - `PB2` = `PLAY` (active-low). Holding `PLAY` on USB plug-in enters `UC03 UBOOT1.00` (`0x4c4a:0x3435`, `UACDemoV1.0`).
 
 ---
@@ -51,13 +69,15 @@ Builds need these (not in git; the vendor SDK objects are proprietary). Put them
 - `ocarina_sdk_midi/*.o` — vendor USB/GPIO/OTP objects (`usb`, `usb_phy`, `usb_setup`, `gpio_hw`, `gpio`, `efuse_otp`, `otp`, `icache`)
 - `pi32v2-isa/` — ISA table used by `tools/check_r1.py`
 
+The music build also needs Node.js 24 and the private unpacked 0.77 application at `$OCARINA_SCRATCH/fw077_out_400/files/app.bin` or `$OCARINA_STOCK_APP`. The generator verifies its hash and reads the DAC filter coefficients and pad order locally. Keep generated files private. After a RAM build, run the sequence tests from this directory with `cc -Isdk-midi -Isdk-midi/build-ram tools/test_song_player.c -o sdk-midi/build-ram/test_player && sdk-midi/build-ram/test_player`.
+
 ## Layout
 
 - `sdk-midi/` — firmware source and `build.py` (flash image; `--ram` for a RAM test image; `--trace-usb`/`--returning` bring-up modes)
 - `tools/` — `mac_run_probe.py` (RAM loader), `mac_load_helper.py` (read-only flash identify/backup), `check_r1.py`, `jl_flash_inspect.py` (offline flash-dump checker), `flash-from-share.ps1`, `ocarina_midi_control.html`, `midi_pad_mapper.html`
 - `tools/debug/` — bring-up/diagnostic scripts from the enumeration investigation
 
-## Native macOS Build & Zero-Brick RAM Execution
+## Native macOS build and RAM test
 
 1. **Build the RAM image (`0x101600`):**
    ```bash
@@ -75,7 +95,11 @@ Builds need these (not in git; the vendor SDK objects are proprietary). Put them
 
 ---
 
-## Permanent Install (SPI flash) — hardware-verified
+## Permanent install (SPI flash)
+
+The earlier MIDI-only switch build was installed successfully. The speaker and Song Mode build was tested in RAM on 12 December 2026. The player confirmed audible playback and the MIDI capture contained complete performances of Song of Storms and Zelda’s Lullaby from individual taps. The Song Mode flash image (SHA-256 prefix `2f8ad1d5`) was installed on the same device. After a normal USB reconnect it enumerated as Ocarina USB-MIDI and sent Serenade of Water with matching note releases. Recorded quarter-note intervals were about 0.83 seconds versus 0.67 seconds expected at 90 bpm. Moving the code to SRAM alone still gave 72.46 bpm. The revised build (`e7d8539a`) shortens the touch bus delay and services the DAC between bytes while SCL is low. After installation and a normal USB restart, Zelda’s Lullaby measured 90.38 bpm from first to last note onset. The player confirmed the speed correction.
+
+To check timing, send CC 105 value 127 on channel 1. Channel 16 returns CC 106 and 107 (low and high seven bits of the cumulative 32-frame block count) and CC 108 (empty buffer observations modulo 128) about every 100 ms. Send CC 105 value 0 to stop. The stream defaults to off.
 
 The flash image enumerates as `Ocarina USB-MIDI` on a normal plug-in (no RAM loader needed) and keeps **hold PLAY while plugging in** as the bootloader/recovery path (`check_play_bootloader()` on `PB2`).
 
