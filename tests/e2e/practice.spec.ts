@@ -7,6 +7,7 @@ declare global {
 			sent: number[][];
 			frame(pads: string[], play: boolean): void;
 			disconnect(): void;
+			midiIn(data: number[]): void;
 		};
 	}
 }
@@ -49,4 +50,25 @@ test('playing Song of Storms cleanly marks it learned', async ({ page }) => {
 	}, seq);
 
 	await expect(page.locator('[data-learned="true"]')).toBeVisible();
+});
+
+test('playing Song of Storms via Web MIDI input marks it learned without MIDI-out echo', async ({
+	page
+}) => {
+	await installOcarinaSim(page);
+	await page.goto('/practice/song-of-storms');
+	await page.getByTestId('midi-dot').click();
+	await expect(page.getByTestId('midi-dot')).toHaveAttribute('data-status', 'ready');
+
+	const midis = [62, 65, 74, 62, 65, 74];
+	await page.evaluate((notes) => {
+		for (const m of notes) {
+			window.__sim.midiIn([0x90, m, 100]);
+			window.__sim.midiIn([0x80, m, 0]);
+		}
+	}, midis);
+
+	await expect(page.locator('[data-learned="true"]')).toBeVisible();
+	const sent = await page.evaluate(() => window.__sim.sent);
+	expect(sent).toEqual([]);
 });

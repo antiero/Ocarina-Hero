@@ -75,12 +75,12 @@
 		<div class="midi-popover" role="status">
 			{#if session.midi === 'unsupported'}
 				<span>Web MIDI unsupported in this browser</span>
-			{:else if session.midiOut.outputs().length === 0}
-				<span>No MIDI output found</span>
 			{:else if session.midi === 'ready'}
 				<span>MIDI connected</span>
+			{:else if session.midiOut.outputs().length === 0 && session.midiIn.inputs().length === 0}
+				<span>No MIDI device found</span>
 			{:else}
-				<span>Select a MIDI output</span>
+				<span>Select a MIDI device</span>
 			{/if}
 			<a href={resolve('/settings')} onclick={() => (midiNote = false)}>Settings</a>
 		</div>
