@@ -54,7 +54,7 @@ Builds need these (not in git; the vendor SDK objects are proprietary). Put them
 ## Layout
 
 - `sdk-midi/` — firmware source and `build.py` (flash image; `--ram` for a RAM test image; `--trace-usb`/`--returning` bring-up modes)
-- `tools/` — `mac_run_probe.py` (RAM loader), `mac_load_helper.py` (read-only flash identify/backup), `check_r1.py`, `flash-from-share.ps1`, `ocarina_midi_control.html`, `midi_pad_mapper.html`
+- `tools/` — `mac_run_probe.py` (RAM loader), `mac_load_helper.py` (read-only flash identify/backup), `check_r1.py`, `jl_flash_inspect.py` (offline flash-dump checker), `flash-from-share.ps1`, `ocarina_midi_control.html`, `midi_pad_mapper.html`
 - `tools/debug/` — bring-up/diagnostic scripts from the enumeration investigation
 
 ## Native macOS Build & Zero-Brick RAM Execution
