@@ -23,9 +23,9 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 
 The [custom USB-MIDI firmware](firmware/ocarina-usb-midi/README.md) lets the NSX-261 play through its own speaker on USB power and send notes directly to a DAW. Auto plays Zelda 5. Free plays one of twelve songs with a single tap.
 
-[Check installation requirements](firmware/ocarina-usb-midi/guides/install.md) · [Try it temporarily](firmware/ocarina-usb-midi/guides/mac.md) · [Recovery](firmware/ocarina-usb-midi/guides/recovery.md)
+[Download Ocarina MIDI for Mac](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) · [Windows installation guide](firmware/ocarina-usb-midi/guides/windows.md) · [Recovery](firmware/ocarina-usb-midi/guides/recovery.md)
 
-This is an experimental source build. The public repository has no ready-to-install package. The tested installation uses private vendor files, an Apple silicon Mac and Windows.
+The Mac preview supports Apple silicon on macOS 14 or later. Windows installation requires a separate vendor kit and a verified backup. There is no standalone Windows installer yet.
 
 ## Connecting the Ocarina
 

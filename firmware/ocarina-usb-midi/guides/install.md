@@ -11,12 +11,11 @@ Custom firmware gives you a direct USB MIDI input for a DAW and sound from the o
 
 ## Can I install it today?
 
-The source is available. There is no public download containing everything needed to install it. The tested setup used one **HORI Electric Ocarina of Time NSX-261**, HORI firmware 0.77 as the reference, an Apple silicon Mac and Windows in UTM.
+The custom firmware has been tested on one **HORI Electric Ocarina of Time NSX-261** with HORI 0.77 as the starting point.
 
-- **With a local [Mac preview](../macos/README.md)**, use the official 0.77 updater to try Song Mode until unplugged. The experimental Mac writer supports only the verified 0.77 layout and its matching Mac installation. See [Mac installation and restore](../macos/README.md#experimental-permanent-installation-and-restore).
-- **For a temporary test from Terminal**, you need the [Mac build inputs](mac.md#what-you-need) or a matching RAM build and manifest from a trusted builder. Turning off USB power ends the test.
-- **For a Windows install**, you also need the [Windows vendor kit](windows.md#prepare-the-files), the separate flash build and a verified backup. A Windows-only backup workflow has not been tested here.
-- **If you only have this repository**, stop here. It omits proprietary SDK objects, the unpacked stock application, device keys and the Windows flashing tools. HORI’s [official updater](https://hori.jp/topics-/update/nsx-261/) installs HORI firmware. It cannot install the custom image.
+- **Apple silicon, macOS 14 or later** — [Download Ocarina MIDI](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) and follow the [Mac guide](../macos/README.md). The app reads [HORI’s 0.77 updater](https://hori.jp/topics-/update/nsx-261/) locally. You can back up, try Song Mode until unplugged, install permanently or restore a compatible Mac installation.
+- **Windows** — [Check the Windows prerequisites](windows.md) first. The vendor writer, device-specific files and key are separate. The tested workflow used a Mac for backup and temporary testing, then Windows in UTM for the write.
+- **Building from source** — See the [Mac build inputs](mac.md#what-you-need). The repository alone does not contain the SDK objects or stock application.
 
 ## Find the port
 
@@ -38,8 +37,8 @@ Keep fingers off the touch pads during startup. If the computer offers to initia
 
 ## Installation order
 
-1. [Back up the device and try a temporary build on the Mac](mac.md). Stop here if you want to keep the original firmware.
-2. [Install from Windows](windows.md). Flashing replaces the installed application. A failed write can leave the instrument unable to start, even in update mode.
+1. [Back up and try Song Mode](../macos/README.md#try-it). Stop here if you want to keep the original firmware.
+2. Choose [Mac installation](../macos/README.md#experimental-permanent-installation-and-restore) or [Windows installation](windows.md). Flashing replaces the installed application. A failed write can leave the instrument unable to start, even in update mode.
 3. [Check both modes after reconnecting](recovery.md). Read the recovery options **before** flashing. A saved backup alone does not guarantee recovery.
 
 Keep vendor files, backups, generated images and keys private. Only use the files for your own matching device.

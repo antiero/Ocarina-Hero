@@ -4,7 +4,7 @@ Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, ch
 
 > **Before you install**
 >
-> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. There is no public installer or bundled vendor kit. [Check what you need](guides/install.md) before changing the device.
+> This is unofficial firmware tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. [Download the Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1). Windows installation requires a separate vendor kit. [Check what you need](guides/install.md) before changing the device.
 
 | What you want to do | Guide |
 | --- | --- |
