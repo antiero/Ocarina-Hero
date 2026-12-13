@@ -9,6 +9,11 @@ targets:
     sources:
       - Installer.swift
       - Controls.swift
+      - Studio.swift
+      - trial/SoundPanel.swift
+      - trial/Synth.swift
+      - path: ../../../src/lib/engine/synth-presets.json
+        buildPhase: resources
       - USBAccess.c
       - path: ../../../static/usb-c-port.webp
         buildPhase: resources
@@ -19,8 +24,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: cc.ocarinahero.songmode
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
-        MARKETING_VERSION: "0.2.3"
-        CURRENT_PROJECT_VERSION: 5
+        MARKETING_VERSION: "0.3.0"
+        CURRENT_PROJECT_VERSION: 6
         INFOPLIST_FILE: Icon.plist
         ENABLE_HARDENED_RUNTIME: YES
         GENERATE_INFOPLIST_FILE: YES

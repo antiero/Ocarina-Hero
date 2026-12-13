@@ -25,6 +25,13 @@ static void configure(Performance *p) {
     u8 rx[64];
     u32 n = usb_g_bulk_read(0, 1, rx, sizeof(rx), 0);
     for (u32 i=0; i+3<n; i+=4) {
+#ifdef SYNTH_TRIAL
+        if (rx[i]>=4 && rx[i]<=7) {
+            synth_event(rx+i);
+            continue;
+        }
+        if (rx[i]!=11 && rx[i]!=12) continue;
+#endif
         int kind=rx[i+1]&0xf0, key=rx[i+2]&127, high=rx[i+3]>=64;
         if (kind == 0xb0) {
             if (key==102) select_mode(p, high ? CHROMATIC : ZELDA);
@@ -104,6 +111,13 @@ static void perform(void) {
                 send_usb_midi(9,144,note,100);
                 sent=note;
             }
+#ifdef SYNTH_TRIAL
+        } else if (reply_pending) {
+            u8 pkt[28];
+            synth_state(pkt);
+            usb_g_bulk_write(0,1,pkt,28);
+            reply_pending=0;
+#endif
         } else if (p.telemetry && state>=0 && state!=p.last_state) {
             u8 pkt[8]={11,191,20,state&127,11,191,21,state>>7};
             usb_g_bulk_write(0,1,pkt,8);

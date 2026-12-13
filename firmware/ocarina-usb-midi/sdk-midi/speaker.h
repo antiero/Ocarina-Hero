@@ -1,3 +1,6 @@
+#ifdef SYNTH_TRIAL
+#include "synth.h"
+#endif
 #define REG(a) (*(volatile u32 *)(a))
 static volatile u32 ring[256] __attribute__((aligned(16)));
 static void settle(u32 ms){
@@ -60,13 +63,26 @@ static void speaker_fill(void) {
     u32 w = JL_AUDIO->DAC_SWP;
     if (space < 32 || space > 256 || w >= 256) return;
     if (space == 256 && frames) empty_count++;
+#ifdef SYNTH_TRIAL
+    increment = synth_pitch(sounding);
+    int ramp = amplitude << 5;
+    int target = envelope(sounding, amplitude);
+    int delta = target - amplitude;
+    amplitude = target;
+#endif
     for (u32 i=0; i<32; i++) {
+#ifdef SYNTH_TRIAL
+        phase += increment;
+        ramp += delta;
+        int v = synth_sample(phase >> 24, ramp >> 5);
+#else
         if (sounding < 0) {
             if (amplitude) amplitude--;
         } else if (amplitude < 512) amplitude++;
         phase += increment;
         int sample = sine[phase >> 24] + (sine[(phase >> 23) & 255] >> 4);
         int v = (sample * amplitude) >> 9;
+#endif
         ring[(w+i)&255] = ((u32)v & 65535u) | ((u32)v << 16);
     }
     JL_AUDIO->DAC_SWN = 32;

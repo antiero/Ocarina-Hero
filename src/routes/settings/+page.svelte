@@ -5,6 +5,7 @@
 	import { exportAll, importAll } from '#lib/engine/store.ts';
 	import { type VoiceId } from '#lib/engine/voice.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import SynthTrial from "#lib/ui/SynthTrial.svelte";
 	import Dial from '#lib/ui/Dial.svelte';
 	import Ocarina, { type PadState } from '#lib/ui/Ocarina.svelte';
 
@@ -145,6 +146,11 @@
 					target="_blank" rel="noopener noreferrer">Download Ocarina MIDI for Mac ↗</a><br />
 				Optional firmware for NSX-261 · Apple silicon · macOS 14+
 			</p>
+		</section>
+
+		<section class="panel">
+			<h2>Ocarina synth</h2>
+			<SynthTrial />
 		</section>
 
 		<section class="panel">

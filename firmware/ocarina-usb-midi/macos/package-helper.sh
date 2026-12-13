@@ -19,5 +19,5 @@ if [[ "$identity" != "-" ]]; then
     sign+=(--options runtime --timestamp)
     freeze+=(--codesign-identity "$identity")
 fi
-PYTHONPATH="$out/deps" python3 -m PyInstaller --noconfirm --log-level ERROR "${freeze[@]}" --paths ../tools  --specpath "$out" --workpath "$out/work" --distpath "$dest/Helpers"  --add-binary /opt/homebrew/lib/libusb-1.0.dylib:.  --add-data "$out/resources/uc03loader.bin:isd"  --add-data "$out/resources/ram.template:." --add-data "$out/resources/flash.template:." device.py
+PYTHONPATH="$out/deps" python3 -m PyInstaller --noconfirm --log-level ERROR "${freeze[@]}" --paths ../tools  --specpath "$out" --workpath "$out/work" --distpath "$dest/Helpers"  --add-binary /opt/homebrew/lib/libusb-1.0.dylib:.  --add-data "$out/resources/uc03loader.bin:isd"  --add-data "$out/resources/ram.template:." --add-data "$out/resources/flash.template:." --add-data "$out/resources/synth_ram.template:." --add-data "$out/resources/synth_flash.template:." device.py
 codesign --force "${sign[@]}" --identifier cc.ocarinahero.installer.device "$dest/Helpers/device"

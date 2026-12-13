@@ -2,6 +2,8 @@
 
 Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, choose **Ocarina USB-MIDI** as the track input. No browser or batteries are needed for this setup.
 
+**[Ocarina Synth 0.3.0](guides/synth.md)** · Experimental Mac source build with live SysEx editing, a preset library, Studio view and an interactive ADSR display. The 0.2.3 download does not include these features.
+
 > **Before you install**
 >
 > This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.

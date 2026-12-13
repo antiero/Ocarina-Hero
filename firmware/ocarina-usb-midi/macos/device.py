@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 from release import IMAGES, LOADER, digest, extract_tables, restore
-from layout import TARGETS, execute, prefixes, validate_target
+from synth_layout import TARGETS, execute, prefixes, validate_target
 from usb_session import claim_as_user
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).parent / "build/resources"))
@@ -37,10 +37,10 @@ def run(args):
         if os.geteuid() == 0:
             raise PermissionError("Open the updater as your normal user.")
         tables = extract_tables(args[1])
-        for kind in IMAGES:
+        for kind in ("synth_ram", "synth_flash", "flash"):
             image(kind, tables)
         if action == "prepare":
-            pair = prefixes(args[1], image("flash", tables))
+            pair = prefixes(args[1], image("synth_flash", tables))
             for mode, data in pair.items():
                 validate_target(mode, data)
             return tables + pair["install"] + pair["restore"]
@@ -62,15 +62,15 @@ def run(args):
     if digest((ROOT / "isd/uc03loader.bin").read_bytes()) != LOADER:
         raise ValueError("The bundled USB helper failed verification.")
     if action == "try":
-        data = image("ram", base64.b64decode(args[2], validate=True))
+        data = image("synth_ram", base64.b64decode(args[2], validate=True))
         if mac_run_probe.run_image(ROOT, data):
             raise RuntimeError("MIDI did not appear. Reconnect holding PLAY.")
         return b"ready"
     if action in TARGETS:
-        from flash_usb import FlashUSB
+        from flash_usb import SynthFlashUSB
         with RAMHelperBOT() as usb:
             start_reader(usb, ROOT)
-            return execute(FlashUSB(usb, action, target), action, target, backup_hash)
+            return execute(SynthFlashUSB(usb, action, target), action, target, backup_hash)
     with tempfile.TemporaryDirectory() as folder:
         with RAMHelperBOT() as usb:
             start_reader(usb, ROOT)

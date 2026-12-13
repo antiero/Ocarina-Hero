@@ -1,38 +1,40 @@
 # Ocarina MIDI for Mac
 
-Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try Song Mode over USB. **Try Song Mode** lasts until unplugged. **Install Song Mode** and **Restore HORI 0.77** change flash memory permanently.
+Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try the [synth engine](../guides/synth.md) over USB. **Try Synth 0.3.0** lasts until unplugged. **Install Synth 0.3.0** and **Restore HORI 0.77** change flash memory permanently.
 
 ## Try it
 
-1. Open **Ocarina MIDI**. The packaged app includes its USB tools. You don't need Terminal, Python, Homebrew or Windows to try it.
+1. Open **Ocarina MIDI → Firmware**. The packaged app includes its USB tools. You don't need Terminal, Python, Homebrew or Windows to try it.
 2. Download the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/). Use **Choose updater** to select `NSX-261 update_V077.exe`. The app checks the file locally and reads the pad map and audio filter without running the EXE. Choose it again each time you launch the app.
 3. Remove the batteries, disconnect headphones and use a USB-C data cable. Switch power on. Hold the **PLAY button on the mouthpiece** while connecting, release it and keep the pads clear. Keep the USB device on the Mac if a VM asks.
 4. Choose **Back up**. Allow USB access and approve the macOS administrator prompt. Keep the cable connected until the two reads match. Use **Show in Finder** to locate the private backup in `~/Library/Application Support/Ocarina MIDI/Backups`. It contains whatever is installed now.
-5. Unplug for two seconds and repeat step 3. Choose **Try Song Mode** and approve the prompt. Select the **ocarina** for free play or the **music note** for songs. Hold one pad and press PLAY, then release both. Other pads won’t interrupt the song. Press PLAY again to stop.
+5. Unplug for two seconds and repeat step 3. Choose **Try Synth 0.3.0** and approve the prompt. Select the **ocarina** for free play or the **music note** for songs. Hold one pad and press PLAY, then release both. Other pads won’t interrupt the song. Press PLAY again to stop.
 
 If update mode times out, unplug and repeat step 3. If the app rejects the updater, check the model and version. Renaming a different file won't work.
 
-**Export Windows install image** exports the verified application as `song-mode.bin`, equivalent to the flash build's `probe.bin`. It is not a complete update package. The [legacy Windows writer guide](../guides/windows-vendor-kit.md) requires an older image. Do not use the 0.2.3 export with that guide. The [Windows Qt app](../guides/windows.md) reads the original HORI updater directly. Keep backups and generated files private.
+**Export legacy 0.2.3 image** exports the verified application as `song-mode.bin`, equivalent to the flash build's `probe.bin`. It is not a complete update package. The [legacy Windows writer guide](../guides/windows-vendor-kit.md) requires an older image. Do not use the 0.2.3 export with that guide. The [Windows Qt app](../guides/windows.md) reads the original HORI updater directly. Keep backups and generated files private.
 
 ## Experimental permanent installation and restore
 
-On one NSX-261, the Mac app installed Song Mode over official 0.77, verified the full flash, and booted with working MIDI and speaker playback. After the Mac restore, the same instrument reconnected as HORI ocarina with a USB HID interface. Other devices and interrupted-write recovery remain untested. Keep the [Windows recovery procedure](../guides/recovery.md) available. A failed write can leave the instrument unable to start. This preview supports only the verified NSX-261 0.77 layout and its matching Mac installation. Older Windows vendor-kit installations have a different partition map. Use HORI’s Windows updater to return those to 0.77 first.
+The five-sector synth upgrade and restore have passed simulated USB tests. Hardware results below refer to the earlier three-sector Song Mode release. On one NSX-261, the Mac app installed Song Mode over official 0.77, verified the full flash, and booted with working MIDI and speaker playback. After the Mac restore, the same instrument reconnected as HORI ocarina with a USB HID interface. Other devices and interrupted-write recovery remain untested. Keep the [Windows recovery procedure](../guides/recovery.md) available. A failed write can leave the instrument unable to start. This preview supports only the verified NSX-261 0.77 layout and its matching Mac installation. Older Windows vendor-kit installations have a different partition map. Use HORI’s Windows updater to return those to 0.77 first.
 
 1. Follow steps 1–4 above. The app also recognises the latest backup on launch if it is less than 30 minutes old. The backup must match the current device exactly.
-2. Reconnect holding PLAY, release it and choose **Install Song Mode** for a stock device or **Restore HORI 0.77** for a Mac installation. Check the confirmation carefully.
+2. Reconnect holding PLAY, release it and choose **Install Synth 0.3.0** for a stock or 0.2.3 device or **Restore HORI 0.77** for a Mac installation. Check the confirmation carefully.
 3. Keep the Mac awake, plugged into power and connected directly to the ocarina. Approve the administrator prompt. Do not quit, unplug or close the lid during the operation.
 4. Wait for flash verification. Reconnect normally without PLAY. Check MIDI and speaker playback after installation, or the original HORI gamepad after restore. If a write fails, keep the backup and follow the recovery guide. Do not retry blindly.
 
-Restore reinstates the 0.77 application from the official updater and retains the device’s settings. It is not a factory reset or a general backup writer. The app compares two fresh reads against the saved backup, writes three 4 KiB application sectors with the directory last, then compares all 512 KiB. Neither operation writes the boot sectors, settings or calibration areas.
+Restore reinstates the 0.77 application from the official updater and retains the device’s settings. It is not a factory reset or a general backup writer. The app compares two fresh reads against the saved backup, writes five 4 KiB application sectors with the directory last, then compares all 512 KiB. Neither operation writes the boot sectors, settings or calibration areas.
 
 ## Build the preview
 
-Start with both [firmware builds](../guides/mac.md) in `../sdk-midi/build-ram` and `../sdk-midi/build`. The release hashes in `release.py` must match. Use Xcode, XcodeGen, Homebrew libusb and framework Python 3.12 with PyInstaller 6.12 and PyUSB 1.2.1. From this directory run
+Start with both [firmware builds](../guides/mac.md) in `../sdk-midi/build-ram` and `../sdk-midi/build`. Keep these 0.2.3 builds for legacy export and compatibility tests. The hashes in `release.py` and `synth_layout.py` must match. Use Xcode, XcodeGen, Homebrew libusb and framework Python 3.12 with PyInstaller 6.12 and PyUSB 1.2.1. From this directory run
 
 ```sh
 python3.12 -m pip install --target build/deps setuptools==80.10.2
 export OCARINA_SCRATCH="/path/to/directory-containing-fw-AD16N"
 export HORI_UPDATER="$HOME/Downloads/NSX-261 update_V077.exe"
+python3 ../sdk-midi/build.py --ram --synth
+python3 ../sdk-midi/build.py --synth
 ./build-preview.sh
 ```
 
@@ -46,4 +48,4 @@ Review redistribution rights for the SDK components and song content, the privil
 
 ## Updating from 0.2.1
 
-Back up the installed firmware. If the app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](../guides/recovery.md).
+Use the previous 0.2.3 installer to back up the installed firmware. If that app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](../guides/recovery.md).

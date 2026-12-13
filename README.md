@@ -6,6 +6,8 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 
 ![Ocarina Hero playing D5 on the 12-hole fingering](docs/screenshots/play.jpg)
 
+**[Ocarina Synth 0.3.0](firmware/ocarina-usb-midi/guides/synth.md)** · Experimental Mac source build with live SysEx editing, a preset library, Studio view and an interactive ADSR display. The 0.2.3 download does not include these features.
+
 > Requires a **Chromium-based desktop browser** (Chrome, Edge, Opera, Brave) with **WebHID + Web MIDI** support.
 
 ## Features
