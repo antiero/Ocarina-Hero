@@ -18,7 +18,7 @@ struct Installer: App {
         Window("Ocarina Synth", id: "main") { SynthTrial() }
             .windowResizability(.contentSize)
         #else
-        Window("Ocarina MIDI", id: "main") { Setup() }
+        Window("Ocarina Hero", id: "main") { Setup() }
             .windowResizability(.contentSize)
             .windowStyle(.hiddenTitleBar)
         #endif
@@ -137,7 +137,9 @@ struct Setup: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text("OCARINA MIDI").font(.custom("Georgia-Bold", size: 17)).tracking(1.4)
+            Image("wordmark").resizable().scaledToFit().frame(width: 202)
+                .shadow(color: studioGold.opacity(0.32), radius: 6)
+                .accessibilityLabel("Ocarina Hero")
             Spacer()
             Picker("Section", selection: $firmware) {
                 Text("Synth").tag(false)

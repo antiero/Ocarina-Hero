@@ -1,4 +1,4 @@
-# Ocarina MIDI for Windows and Linux
+# Ocarina Hero for Windows and Linux
 
 Experimental PySide6 utility for the HORI Electric Ocarina of Time NSX-261. The Windows build uses the Windows disk driver. The Linux build uses libusb. Both use the same pinned firmware images, backup checks and three-sector plan as the [native Mac app](../macos/README.md).
 
@@ -10,8 +10,8 @@ The new controls were tested on a Mac. The previous x64 executable was built and
 
 For a Windows walkthrough, see [Build, install and restore on Windows](../guides/windows.md).
 
-1. **Windows 11** — Copy the portable `Ocarina-MIDI.exe` to a local folder. It asks for administrator access to talk to the USB storage driver. This development build is unsigned. Only run a trusted copy. No separate Python installation or vendor flashing kit is needed for the packaged app.
-2. **Linux** — Extract the archive matching your CPU, keep the folder together and run `./Ocarina-MIDI/Ocarina-MIDI`. Use a desktop session with libusb 1.0 and USB device permissions. USB operations on Linux have not been tested on hardware. Avoid permanent changes on Linux at this stage.
+1. **Windows 11** — Copy the portable `Ocarina-Hero.exe` to a local folder. It asks for administrator access to talk to the USB storage driver. This development build is unsigned. Only run a trusted copy. No separate Python installation or vendor flashing kit is needed for the packaged app.
+2. **Linux** — Extract the archive matching your CPU, keep the folder together and run `./Ocarina-Hero/Ocarina-Hero`. Use a desktop session with libusb 1.0 and USB device permissions. USB operations on Linux have not been tested on hardware. Avoid permanent changes on Linux at this stage.
 3. Get [HORI’s original NSX-261 update_V077.exe](https://stores.horiusa.com/nsx-261/firmware/). Use **Download Firmware** on the English page and save the EXE from Google Drive. Click **Choose updater** and select the file. The app checks its SHA-256 locally and reads the necessary tables without executing the updater.
 4. Remove the batteries and disconnect headphones. Hold the physical **PLAY button on the mouthpiece** while plugging in a USB data cable, then release it. Cancel any request to format or initialise a disk. In a VM, give **UACDemoV1.0** to the guest.
 5. Choose **Back up**. Two complete reads must match. Use **Show backups** and keep the file private. A backup captures the current firmware and is not a recovery installer.
@@ -36,7 +36,7 @@ Neither download is executed. This builds the desktop application using existing
 
 ### Windows build
 
-Follow the [Windows PowerShell build steps](../guides/windows.md#get-the-app) from the repository root. The output is `build\dist\Ocarina-MIDI.exe` under the desktop directory.
+Follow the [Windows PowerShell build steps](../guides/windows.md#get-the-app) from the repository root. The output is `build\dist\Ocarina-Hero.exe` under the desktop directory.
 
 ### Linux build
 
@@ -51,10 +51,10 @@ python -m pip install -r requirements.txt
 python prep.py --release "$archive"
 python -m unittest -v
 python pack.py
-build/dist/Ocarina-MIDI/Ocarina-MIDI --self-test "$HORI_UPDATER"
+build/dist/Ocarina-Hero/Ocarina-Hero --self-test "$HORI_UPDATER"
 ```
 
-Keep the entire `build/dist/Ocarina-MIDI/` directory together. Run its `Ocarina-MIDI` executable without arguments to open the app.
+Keep the entire `build/dist/Ocarina-Hero/` directory together. Run its `Ocarina-Hero` executable without arguments to open the app.
 
 ### Verification and local resources
 
