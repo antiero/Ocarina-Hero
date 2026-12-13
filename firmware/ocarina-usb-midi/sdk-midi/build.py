@@ -10,6 +10,7 @@ SDK = SCRATCH / 'fw-AD16N/sdk'
 BIN = SCRATCH / 'pi32v2-llvm/bin'
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--ram',action='store_true',help='Link a temporary probe for RAM entry 0x101600; no flash image changes')
+parser.add_argument("--synth", action="store_true", help="Build the SysEx synth for flash or RAM")
 parser.add_argument('--returning',action='store_true',help='Build a RAM startup diagnostic that returns to the existing bootloader')
 parser.add_argument('--trace-usb',action='store_true',help='Bounded USB takeover with a RAM trace and bootloader restart')
 parser.add_argument('--recovery-only',action='store_true',help='Control for --trace-usb: restart bootloader without SDK takeover')
@@ -21,11 +22,16 @@ if args.recovery_only and not args.trace_usb: parser.error('--recovery-only requ
 if args.trace_usb and (not args.ram or args.returning): parser.error('--trace-usb requires --ram without --returning')
 if args.trace_stop_after and (not args.trace_usb or args.recovery_only): parser.error('--trace-stop-after requires --trace-usb without --recovery-only')
 BUILD = HERE / (('build-boot-return' if args.recovery_only else 'build-usb-trace') if args.trace_usb else (('build-diagnostic'+str(args.diag_level)) if args.returning else ('build-ram' if args.ram else 'build')))
+if args.synth:
+    if args.returning or args.trace_usb: parser.error("--synth cannot be combined with diagnostics")
+    BUILD = BUILD / "synth"
 if args.trace_stop_after: BUILD=HERE/('build-usb-stage'+str(args.trace_stop_after))
-BUILD.mkdir(exist_ok=True)
+BUILD.mkdir(parents=True, exist_ok=True)
 includes = re.findall(r'-I([^\s\\]+)', (SDK / 'Makefile').read_text())
 flags = ['-target', 'pi32v2', '-Oz', '-ffunction-sections', '-fdata-sections', '-fno-builtin', '-mllvm', '-pi32v2-large-program=true', '-DCONFIG_CPU_UC03=1', '-DCONFIG_CPU_UC04=1', '-D__FPGA=0', '-DD_IS_FLASH_SYSTEM']
 if args.ram: flags += ['-DRAM_PROBE=1']
+if args.synth: flags += ["-DSYNTH_TRIAL=1","-fno-jump-tables"]
+if args.synth and not args.ram: flags += ["-DSRAM_PLAYBACK=1"]
 if args.returning: flags += ['-DRETURN_DIAGNOSTIC=1','-DDIAG_LEVEL='+str(args.diag_level)]
 if args.trace_usb: flags += ['-DUSB_TRACE=1', '-DUSB_TRACE_RECOVERY_ONLY='+str(int(args.recovery_only)), '-DUSB_TRACE_STOP_AFTER='+str(args.trace_stop_after or 0)]
 flags += ['-I'+str(HERE/'sys_inc'), '-I'+str(HERE)] + ['-I'+str(SDK/p) for p in includes]
@@ -38,7 +44,7 @@ def run(args):
         print(result.stderr); raise SystemExit(result.returncode)
 if not args.returning and not args.trace_usb:
     stock = pathlib.Path(os.environ.get("OCARINA_STOCK_APP", SCRATCH/"fw077_out_400/files/app.bin"))
-    run(["node","--experimental-strip-types",HERE/"music_tables.mjs",stock,BUILD/"music_tables.h"])
+    run(["node","--experimental-strip-types",HERE/"music_tables.mjs",stock,BUILD/"music_tables.h"] + (["--synth"] if args.synth else []))
     flags += ["-I"+str(BUILD)]
 objs=[]
 (BUILD/'compiler.log').write_text('')

@@ -16,7 +16,7 @@ Use the guide for your computer. The hardware tests used one NSX-261 running HOR
 | Platform | How to start |
 | --- | --- |
 | Windows 11 | [Build and use Ocarina MIDI for Windows](windows.md). The Qt app handles backup, trial, installation and restore without a separate vendor kit. |
-| Apple silicon, macOS 14 or later | [Download the signed Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) and follow the [Mac app guide](../macos/README.md). |
+| Apple silicon, macOS 14 or later | [Download the signed Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.0) and follow the [Mac app guide](../macos/README.md). |
 | Linux | [Build the Qt preview](../desktop/README.md#linux-build). Startup was tested on x86-64 and ARM64. Physical USB operations remain untested. |
 
 Both desktop apps read the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/) locally. Select it in the app and keep it for future restores.
@@ -47,6 +47,10 @@ Keep fingers off the touch pads during startup. If the computer offers to initia
 
 Keep backups and generated firmware images private.
 
+## Updating to Synth 0.3.0 on Mac
+
+Use the [Mac app](../macos/README.md) to back up 0.2.3 and upgrade directly. The Qt installer still targets 0.2.3. Use the Mac app for restoring a 0.3.0 installation. See the [synth guide](synth.md) for preset storage limits.
+
 ## Updating from 0.2.1
 
-Back up the installed firmware. If the app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](recovery.md).
+Use the [0.2.3 release](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) to back up the installed firmware. If the app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](recovery.md).

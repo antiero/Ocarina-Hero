@@ -28,3 +28,27 @@ writeFileSync(target, [
     'static const struct Event {signed char note; unsigned char ticks;} songs[12][10]={',
     ...songs, '};',''
 ].join('\n'));
+
+// Precompute the trial oscillators to keep real-time work off the audio thread.
+if (process.argv[4] === '--synth') {
+    const waves = [];
+    for (const max of [31,15,7]) {
+        for (const wave of ['triangle','square','saw']) {
+            const samples = list(256, i => {
+                let value=0;
+                for (let h=1; h<=max; h+=wave==='saw'?1:2) {
+                    const gain = wave==='triangle' ? (h%4===1?1:-1)/(h*h) : 1/h;
+                    value += gain*Math.sin(h*i*Math.PI/128);
+                }
+                return value;
+            });
+            const scale=3000/Math.max(...samples.map(Math.abs));
+            waves.push('{'+samples.map(v=>Math.round(v*scale))+'}');
+        }
+    }
+    writeFileSync(target, [
+        'static const short waves[9][256]={'+waves+'};',
+        'static const short cents[201]={'+list(201,i=>Math.round(32768*(2**((i-100)/1200)-1)))+'};',
+        'static const unsigned pitches[49]={'+list(49,i=>Math.round(2**32*440*2**((i-24)/12)/32000))+'};',''
+    ].join('\n'), {flag:'a'});
+}

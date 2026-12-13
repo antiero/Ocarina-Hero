@@ -1,0 +1,42 @@
+"""Mac synth profile. Keep Qt's 0.2.3 images and layout independent."""
+from layout import (SIZE, START, SECTOR, APP_END, HEADER, BOOT, build_prefixes,
+                    write_verified)
+from release import IMAGES, checked, digest
+
+IMAGES.update({
+    "synth_ram": ("8a82c136c8d7fada8ed46bb86b82831b808948a4e1ed99637d50b7aadffef69b", 17276, 10544, 16658),
+    "synth_flash": ("7bc2dfc967be7471046d7eea76216db51e3a58b16bf3072e4794baeebf1dc560", 17340, 10608, 16722),
+})
+END = 0x7000
+ORDER = (0x5000, 0x6000, 0x3000, 0x4000, START)
+TAIL = "9ea364962a7463c4370d8748d89f77836156d8d1b6feed6fe77074b0e5306cb0"
+SONG_023 = "2807d562cb825e4c6fa52cccb8f0b0321fdd8d7b259bcebd817353de1a1e80a8"
+TARGETS = {
+    "install": 'c97c69f91bbfb2025f4d234fe2fed94f5f50277fbdd008efc8d4b34386d1cf59',
+    "restore": "580a358779a21cc702b76c80d576b47ab9a6c89ebf63285ca43620d417e663e3",
+}
+
+
+def prefixes(path, song):
+    return build_prefixes(path, checked("synth_flash", song), END)
+
+
+def validate_target(action, data):
+    if action not in TARGETS or len(data) != END-START or digest(data) != TARGETS[action]:
+        raise ValueError("Invalid synth release.")
+
+
+def plan(before, action, target):
+    validate_target(action, target)
+    if (len(before) != SIZE or digest(before[:32]) != HEADER or
+            digest(before[32:START]) != BOOT or digest(before[END:APP_END]) != TAIL):
+        raise ValueError("Unsupported boot or application layout.")
+    current = digest(before[START:END])
+    if current == TARGETS[action] or current not in (*TARGETS.values(), SONG_023):
+        raise ValueError("Already installed or unsupported application.")
+    return before[:START] + target + before[END:]
+
+
+def execute(io, action, target, backup_hash):
+    validate_target(action, target)
+    return write_verified(io, action, target, backup_hash, plan, ORDER)

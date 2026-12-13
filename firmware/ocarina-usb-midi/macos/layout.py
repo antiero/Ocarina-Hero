@@ -18,18 +18,22 @@ def update_entry(data, pos, content):
 
 
 def prefixes(path, song):
+    return build_prefixes(path, checked("flash", song), END)
+
+
+def build_prefixes(path, song, end):
     archive, seed = stock_package(path)
     original = archive[START:APP_END]
     plain = bytearray(transform(original, seed))
     # Preserve the original slot length, padding, VM and EEPROM boundaries.
     # Only the executable prefix and two pairs of CRCs change.
-    plain[256:256 + len(song)] = checked("flash", song)
+    plain[256:256 + len(song)] = song
     update_entry(plain, 32, plain[256:])
     update_entry(plain, 0, plain[32:])
     encoded = transform(plain, seed)
-    if encoded[END-START:] != original[END-START:]:
+    if encoded[end-START:] != original[end-START:]:
         raise ValueError("Unexpected changes beyond the application prefix.")
-    return {"install": encoded[:END-START], "restore": original[:END-START]}
+    return {"install": encoded[:end-START], "restore": original[:end-START]}
 
 
 PREVIOUS_SONG = "28e18aad6c34ec6d5cbe61b52bcaccb17ddca6080858773a0b8cb5c3ff04f285"
@@ -62,12 +66,16 @@ def plan(before, action, target):
 
 def execute(io, action, target, backup_hash):
     validate_target(action, target)
+    return write_verified(io, action, target, backup_hash, plan, ORDER)
+
+
+def write_verified(io, action, target, backup_hash, plan, order):
     before = io.read(0, SIZE)
     if digest(before) != backup_hash or io.read(0, SIZE) != before:
         raise ValueError("Device differs from backup. Make a fresh backup.")
     after = plan(before, action, target)
     try:
-        for base in ORDER:
+        for base in order:
             expected = after[base:base+SECTOR]
             if io.read(base, SECTOR) != before[base:base+SECTOR]:
                 raise RuntimeError("Unexpected sector contents.")

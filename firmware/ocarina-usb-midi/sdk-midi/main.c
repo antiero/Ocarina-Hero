@@ -388,6 +388,9 @@ int main(void) {
     TRACE_WORDS[3]=7;
     ocarina_trace_finish();
 #else
+#ifdef SYNTH_TRIAL
+    preset_startup();
+#endif
     i2c_init();
     perform();
 #endif

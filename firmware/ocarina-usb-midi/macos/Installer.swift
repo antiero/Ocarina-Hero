@@ -14,9 +14,14 @@ final class Lifecycle: NSObject, NSApplicationDelegate {
 struct Installer: App {
     @NSApplicationDelegateAdaptor(Lifecycle.self) var lifecycle
     var body: some Scene {
+        #if SYNTH_TRIAL
+        Window("Ocarina Synth", id: "main") { SynthTrial() }
+            .windowResizability(.contentSize)
+        #else
         Window("Ocarina MIDI", id: "main") { Setup() }
             .windowResizability(.contentSize)
             .windowStyle(.hiddenTitleBar)
+        #endif
     }
 }
 
@@ -93,6 +98,8 @@ enum Helper {
 }
 
 struct Setup: View {
+    @State private var synth = Synth()
+    @State private var firmware = false
     @State private var connection = Connection.waiting
     @State private var activity: String?
     @State private var message = ""
@@ -111,10 +118,12 @@ struct Setup: View {
     private var busy: Bool { activity != nil }
     private var ready: Bool { !reconnect && connection == .update }
     private var verified: Bool { !tables.isEmpty }
-    private var canRestore: Bool { verified && (currentPrefix == installImage ||
+    private var song023: Bool {
         SHA256.hash(data: currentPrefix).map { String(format: "%02x", $0) }.joined() ==
-        "28e18aad6c34ec6d5cbe61b52bcaccb17ddca6080858773a0b8cb5c3ff04f285") }
-    private var canInstall: Bool { verified && currentPrefix == stockImage }
+        "2807d562cb825e4c6fa52cccb8f0b0321fdd8d7b259bcebd817353de1a1e80a8"
+    }
+    private var canRestore: Bool { verified && (currentPrefix == installImage || song023) }
+    private var canInstall: Bool { verified && (currentPrefix == stockImage || song023) }
     private var guidance: String {
         if let activity { return activity }
         if connection == .midi && temporary {
@@ -128,17 +137,17 @@ struct Setup: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 68, height: 68)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Ocarina MIDI").font(.system(size: 24, weight: .semibold))
-                HStack(spacing: 6) {
-                    Circle().fill(ready || connection == .midi || connection == .stock ? Color.green : .secondary)
-                        .frame(width: 7, height: 7)
-                    Text(connection.rawValue).foregroundStyle(.secondary)
-                }.accessibilityElement(children: .combine)
-            }
+            Text("OCARINA MIDI").font(.custom("Georgia-Bold", size: 17)).tracking(1.4)
             Spacer()
+            Picker("Section", selection: $firmware) {
+                Text("Synth").tag(false)
+                Text("Firmware").tag(true)
+            }.pickerStyle(.segmented).labelsHidden().frame(width: 208)
+                .disabled(busy || synth.saving)
+            Spacer()
+            Circle().fill(ready || connection == .midi || connection == .stock ? Color.green : .secondary)
+                .frame(width: 7, height: 7)
+            Text(connection == .midi ? "NSX-261" : connection.rawValue).font(.callout)
             PortHelp()
             Menu {
                 Link("Download HORI 0.77", destination: URL(string: "https://stores.horiusa.com/nsx-261/firmware/")!)
@@ -146,7 +155,7 @@ struct Setup: View {
                     NSWorkspace.shared.open(URL.applicationSupportDirectory.appending(path: "Ocarina MIDI/Backups"))
                 }.disabled(backup == nil)
                 Divider()
-                Button("Export Windows install image…") { exportImage() }.disabled(!verified)
+                Button("Export legacy 0.2.3 image…") { exportImage() }.disabled(!verified)
             } label: { Image(systemName: "ellipsis.circle").font(.title3) }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             .accessibilityLabel("More options").help("Downloads, backups and Windows export")
@@ -167,28 +176,55 @@ struct Setup: View {
                 run("backup", label: "Comparing two reads. Keep USB connected.")
             }
             Divider().padding(.leading, 55)
-            InstallerRow(symbol: "music.note", title: "Try Song Mode",
-                         detail: "Ocarina for free play, music note for songs.", button: "Try now",
+            InstallerRow(symbol: "music.note", title: "Try Synth 0.3.0",
+                         detail: "Run in RAM until you unplug.", button: "Try now",
                          enabled: ready && verified, primary: backup != nil) {
-                run("try", input: tables, label: "Loading Song Mode. Keep USB connected.")
+                run("try", input: tables, label: "Loading Synth 0.3.0. Keep USB connected.")
             }
-            if canInstall || canRestore {
-                Divider().padding(.leading, 55)
-                InstallerRow(symbol: canRestore ? "arrow.uturn.backward" : "arrow.down.to.line",
-                             title: canRestore ? "Restore HORI 0.77" : "Install Song Mode",
-                             detail: canRestore ? "Return to the original USB gamepad." : "Keep MIDI and songs after unplugging.",
-                             button: canRestore ? "Restore…" : "Install…", enabled: ready && backup != nil) {
-                    confirm(canRestore ? "restore" : "install")
-                }
+            if canInstall {
+                Divider()
+                InstallerRow(symbol: "arrow.down.to.line", title: "Install Synth 0.3.0",
+                             detail: "Keep synth editing, MIDI and songs after unplugging.",
+                             button: "Install…", enabled: ready && backup != nil) { confirm("install") }
+            }
+            if canRestore {
+                Divider()
+                InstallerRow(symbol: "arrow.uturn.backward", title: "Restore HORI 0.77",
+                             detail: "Return to the original USB gamepad.",
+                             button: "Restore…", enabled: ready && backup != nil) { confirm("restore") }
             }
         }
-        .background(.background, in: .rect(cornerRadius: 14))
+        .background(.white.opacity(0.045), in: .rect(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.quaternary) }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            header
+            header.padding(.horizontal, 24).padding(.top, 20)
+            Divider()
+            if !firmware {
+                if let panel = SoundPanel(synth: synth) {
+                    panel.disabled(synth.saving)
+                } else {
+                    Spacer()
+                    VStack(spacing: 18) {
+                        InstrumentMark().frame(width: 170, height: 104)
+                        Text(synth.status.isEmpty ? connection.rawValue : synth.status)
+                            .font(.custom("Georgia", size: 21))
+                        HStack {
+                            if connection == .midi { Button("Read sound") { synth.connect() } }
+                            Button("Open firmware") { firmware = true }.buttonStyle(.borderedProminent)
+                        }
+                    }.frame(maxWidth: .infinity)
+                    Spacer()
+                }
+            } else {
+            VStack(alignment: .leading, spacing: 18) {
+            HStack {
+                Text("Device management").font(.custom("Georgia", size: 28))
+                Spacer()
+                InstrumentMark().frame(width: 112, height: 68)
+            }
             HStack(spacing: 10) {
                 if busy { ProgressView().controlSize(.small) }
                 if guidance.isEmpty {
@@ -218,11 +254,24 @@ struct Setup: View {
                         .buttonStyle(.link).fixedSize()
                 }
             }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, 5)
+            }.padding(.horizontal, 54).disabled(busy)
+            Spacer()
+            }
+        }.frame(width: 900, height: 640)
+        .background(RadialGradient(colors: [Color(red: 0.21, green: 0.14, blue: 0.055),
+            Color(red: 0.06, green: 0.043, blue: 0.025)], center: .top, startRadius: 0, endRadius: 660))
+        .foregroundStyle(Color(red: 0.95, green: 0.88, blue: 0.71))
+        .tint(studioGold).preferredColorScheme(.dark)
+        .onChange(of: connection) {
+            if connection == .midi { synth.connect() } else { synth.close() }
+            if connection == .update { firmware = true }
         }
-        .disabled(busy)
-        .padding(22).frame(width: 490)
+        .onChange(of: synth.values.isEmpty) {
+            if !synth.values.isEmpty && temporary { firmware = false }
+        }
+        .onDisappear { synth.close() }
         .interactiveDismissDisabled(busy)
-        .alert(pending == "install" ? "Install Song Mode permanently?" : "Restore HORI 0.77?", isPresented: $confirming) {
+        .alert(pending == "install" ? "Install Synth 0.3.0 permanently?" : "Restore HORI 0.77?", isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
             Button(pending == "install" ? "Install permanently" : "Restore permanently", role: .destructive) {
                 writeFirmware()
@@ -262,7 +311,7 @@ struct Setup: View {
             }.max { $0.1 < $1.1 }
         guard let url = recent?.0, let bytes = try? Data(contentsOf: url), bytes.count == 524288 else { return }
         backup = url
-        currentPrefix = bytes.subdata(in: 8192..<20480)
+        currentPrefix = bytes.subdata(in: 8192..<28672)
     }
 
     func confirm(_ mode: String) {
@@ -284,7 +333,7 @@ struct Setup: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "song-mode.bin"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        run("export", input: tables, label: "Verifying Song Mode…", destination: url)
+        run("export", input: tables, label: "Verifying legacy Song Mode…", destination: url)
     }
 
     func run(_ action: String, input: String = "", label: String, destination: URL? = nil) {
@@ -302,16 +351,16 @@ struct Setup: View {
                 let data = try await Task.detached { try Helper.run(action, input: input) }.value
                 switch action {
                 case "prepare":
-                    guard data.count == 408 + 2 * 12288 else { throw CocoaError(.fileReadCorruptFile) }
+                    guard data.count == 408 + 2 * 20480 else { throw CocoaError(.fileReadCorruptFile) }
                     tables = data.prefix(408).base64EncodedString()
-                    installImage = data.subdata(in: 408..<(408+12288))
-                    stockImage = data.suffix(12288)
+                    installImage = data.subdata(in: 408..<(408+20480))
+                    stockImage = data.suffix(20480)
                 case "install", "restore":
                     reconnect = true
                     backup = nil
                     currentPrefix = Data()
                     guard data.count == 64 else { throw CocoaError(.fileReadCorruptFile) }
-                    let name = action == "install" ? "Song Mode" : "HORI 0.77"
+                    let name = action == "install" ? "Synth 0.3.0" : "HORI 0.77"
                     message = "\(name) verified on flash. Reconnect without pressing the mouthpiece button."
                 case "export":
                     guard let destination, data.count == 9564 else { throw CocoaError(.fileReadCorruptFile) }
@@ -334,7 +383,7 @@ struct Setup: View {
                     try data.write(to: url, options: .withoutOverwriting)
                     guard try Data(contentsOf: url) == data else { throw CocoaError(.fileWriteUnknown) }
                     saved = url
-                    currentPrefix = data.subdata(in: 8192..<20480)
+                    currentPrefix = data.subdata(in: 8192..<28672)
                     backup = url
                     message = "Backup verified. Keep this copy private."
                 default: break

@@ -1,4 +1,4 @@
-"""Narrow UC03 transport for three application sectors only."""
+"""Narrow UC03 transport for release-pinned application sectors."""
 import binascii
 import struct
 from uc03 import cdb
@@ -6,8 +6,11 @@ from layout import ORDER, SECTOR, SIZE, START, validate_target
 
 
 class FlashUSB:
+    order = ORDER
+    check = staticmethod(validate_target)
+
     def __init__(self, usb, action, target):
-        validate_target(action, target)
+        self.check(action, target)
         if not getattr(usb, "helper_ready", False):
             raise RuntimeError("Flash identity not verified.")
         self.usb = usb
@@ -22,7 +25,7 @@ class FlashUSB:
                         for pos in range(offset, offset+length, 128))
 
     def erase(self, base):
-        if self.next_page is not None or self.index >= len(ORDER) or ORDER[self.index] != base:
+        if self.next_page is not None or self.index >= len(self.order) or self.order[self.index] != base:
             raise ValueError("Unexpected erase sector.")
         self._send(b"\xfb\x01" + base.to_bytes(4, "big") + b"\xff"*10, None)
         self.next_page = base
@@ -55,3 +58,8 @@ class FlashUSB:
             received = len(reply)
         status = bytes(usb.ep_in.read(13, timeout=10000))
         usb.check_status(status, usb.tag, count, received, True)
+
+
+class SynthFlashUSB(FlashUSB):
+    from synth_layout import ORDER as order, validate_target as _validate
+    check = staticmethod(_validate)
