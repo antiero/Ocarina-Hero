@@ -85,7 +85,8 @@ class Window(QWidget):
             QPushButton#primary {background:#1964d8;color:white;}
             QPushButton#primary:hover {background:#0d53bf;}
             QPushButton:disabled, QPushButton#primary:disabled {background:#eef1f6;color:#798497;}
-            QPushButton#link {background:transparent;padding:5px;}
+            QPushButton#link {background:transparent;border:2px solid transparent;padding:5px 12px;}
+            QPushButton#link:focus {border-color:#17449a;}
             QProgressBar {background:#e1e7f2;border:0;height:4px;}
             QProgressBar::chunk {background:#1964d8;}
         """)
@@ -135,8 +136,10 @@ class Window(QWidget):
         links = QHBoxLayout()
         for name, fn in [("Get HORI 0.77",lambda: QDesktopServices.openUrl(QUrl(SITE))),
                          ("Show backups",self.show_backups)]:
-            button = QPushButton(name)
+            button = QPushButton(name, self)
             button.setObjectName("link")
+            button.ensurePolished()
+            button.setMinimumWidth(max(150, button.fontMetrics().horizontalAdvance(name) + 36))
             button.clicked.connect(fn)
             links.addWidget(button)
             links.addStretch()

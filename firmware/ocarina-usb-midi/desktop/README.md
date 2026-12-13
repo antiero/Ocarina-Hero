@@ -2,6 +2,10 @@
 
 Experimental PySide6 utility for the HORI Electric Ocarina of Time NSX-261. The Windows build uses the Windows disk driver. The Linux build uses libusb. Both use the same pinned firmware images, backup checks and three-sector plan as the [native Mac app](../macos/README.md).
 
+## Compatibility
+
+The x64 executable was built and tested in a Windows 11 VM on Apple silicon with USB passthrough. The stock backup matched the Mac capture byte for byte. Temporary playback, permanent installation and playback after a normal reconnect worked on one NSX-261. In UTM the MIDI interface can reconnect to macOS. Native Windows MIDI detection and hardware access on Linux still need separate verification.
+
 ## Use the preview
 
 1. **Windows 11** — Copy the portable `Ocarina-MIDI.exe` to a local folder. It asks for administrator access to talk to the USB storage driver. This development build is unsigned. Only run a trusted copy. No separate Python installation or vendor flashing kit is needed for the packaged app.
