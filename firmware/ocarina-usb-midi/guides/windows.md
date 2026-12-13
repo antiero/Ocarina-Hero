@@ -2,7 +2,7 @@
 
 Use the Qt app to back up a **HORI NSX-261**, try Song Mode over USB, install it permanently or restore HORI 0.77. If you just want to play [Ocarina Hero](https://ocarinahero.cc/) with the original gamepad controls, keep the stock firmware.
 
-The Windows x64 app was tested on one instrument in a Windows 11 VM. The Windows EXE is unsigned. Only run a copy you built yourself or obtained from a trusted source.
+An earlier Windows x64 build was tested on one instrument in a Windows 11 VM. Rebuild with 0.2.3 for the new controls. The Windows EXE is unsigned. Only run a copy you built yourself or obtained from a trusted source.
 
 ## Get the app
 
@@ -11,14 +11,14 @@ The Windows x64 app was tested on one instrument in a Windows 11 VM. The Windows
 **Building from GitHub?** The Windows source is on `main`. There is no published Windows EXE yet. You can build it entirely on Windows.
 
 1. Install Python 3.12 x64 with the Python launcher. Download and extract the [main branch ZIP](https://github.com/antiero/Ocarina-Hero/archive/refs/heads/main.zip) or clone the repository.
-2. Save the [Ocarina MIDI 0.2.1 Mac ZIP](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.2.1/Ocarina-MIDI-0.2.1-macOS-arm64.zip) in Downloads. **Keep this ZIP intact.** The build reads four shared resources from it. No Mac is needed.
+2. Save the [Ocarina MIDI 0.2.3 Mac ZIP](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.2.3/Ocarina-MIDI-0.2.3-macOS-arm64.zip) in Downloads. **Keep this ZIP intact.** The build reads four shared resources from it. No Mac is needed.
 3. On [HORI’s English firmware page](https://stores.horiusa.com/nsx-261/firmware/), click **Download Firmware**. Save `NSX-261 update_V077.exe` in Downloads. Keep it for the app. You do not need to launch it.
 4. Open PowerShell in the extracted repository folder containing `firmware`. Run the commands below one at a time. Stop if any command fails. Adjust the two download paths if necessary.
 
 ```powershell
 Set-Location .\firmware\ocarina-usb-midi\desktop
 $env:HORI_UPDATER = "$HOME\Downloads\NSX-261 update_V077.exe"
-$archive = "$HOME\Downloads\Ocarina-MIDI-0.2.1-macOS-arm64.zip"
+$archive = "$HOME\Downloads\Ocarina-MIDI-0.2.3-macOS-arm64.zip"
 py -3.12 -m venv build\env
 $python = ".\build\env\Scripts\python.exe"
 & $python -m pip install -r requirements.txt
@@ -42,7 +42,7 @@ Each time you need update mode again, unplug for two seconds and repeat step 4.
 
 1. Click **Back up**. Keep USB connected while the app compares two full reads. Wait for **Backup verified**. Use **Show backups** to locate the private copy. It contains whatever firmware is currently installed.
 2. Leave the app open. Reconnect in update mode and click **Try now**. This runs from RAM until unplugged.
-3. Set **Free** and tap one pad to hear a song. Press the mouthpiece button to stop it. In **Auto**, select **Ocarina USB-MIDI** as your DAW input and play a note. In UTM, the MIDI device may reconnect to the host instead of Windows.
+3. Select the **music note**, hold one pad and press PLAY. Release both to let the song finish or press PLAY again to stop. Switch to the **ocarina** for free play. Select **Ocarina USB-MIDI** as your DAW input and play a note. In UTM, the MIDI device may reconnect to the host instead of Windows.
 
 To end the trial, unplug and reconnect without pressing PLAY.
 
@@ -69,3 +69,7 @@ Restore uses the verified 0.77 application from the updater. It does not write a
 | Install or Restore unavailable | Verify the updater and make a fresh backup in this session. Reconnect in update mode. The available action depends on the backup. |
 | Unsupported layout | Older [vendor-kit installations](windows-vendor-kit.md) used a different layout. See [official recovery](recovery.md#return-to-hori-firmware). |
 | Write error or no verification | Keep USB connected while the app is busy. Record the error, keep your backup and check [recovery](recovery.md) before retrying. |
+
+## Updating from 0.2.1
+
+Back up the installed firmware. If the app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](recovery.md).

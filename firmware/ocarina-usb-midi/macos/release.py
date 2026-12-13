@@ -7,8 +7,8 @@ UPDATER = "4c29f53165b8240aa823b2df18961ff958b304843fd93ad0c6a01e70af9bbbd2"
 LOADER = "06ef8fb19f7a46aae3d079469bae6b7ecd684ddc3fc68006496619baba12e78f"
 # Image hash, size and offsets of the audio filter and twelve input masks.
 IMAGES = {
-    "ram": ("837fc147ce9cc348e01a585cc028ae3b7c46e8b04c1513c59afe5a972071ad1b", 9472, 7876, 8772),
-    "flash": ("e7d8539aa2c1db6fff170c0b82c72c493318327969db2bf79ebf949444122e52", 9528, 7932, 8828),
+    "ram": ("0e73ac71a124b62cad71993b068742f9036f7eb39d70f5d6cd96b47514cea609", 9492, 7896, 8792),
+    "flash": ("648f125b434ab7d222142465c9c5920394d97f7e525f08a7b61fc7542fa8e4e3", 9564, 7968, 8864),
 }
 TABLES = ((0x1EB8, 384), (0x2416A, 24))
 

@@ -8,11 +8,11 @@ Experimental preview for Apple silicon Macs running macOS 14 or later and the HO
 2. Download the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/). Use **Choose updater** to select `NSX-261 update_V077.exe`. The app checks the file locally and reads the pad map and audio filter without running the EXE. Choose it again each time you launch the app.
 3. Remove the batteries, disconnect headphones and use a USB-C data cable. Switch power on. Hold the **PLAY button on the mouthpiece** while connecting, release it and keep the pads clear. Keep the USB device on the Mac if a VM asks.
 4. Choose **Back up**. Allow USB access and approve the macOS administrator prompt. Keep the cable connected until the two reads match. Use **Show in Finder** to locate the private backup in `~/Library/Application Support/Ocarina MIDI/Backups`. It contains whatever is installed now.
-5. Unplug for two seconds and repeat step 3. Choose **Try Song Mode** and approve the prompt. In **Free**, tap a pad to play a song. In **Auto**, play Zelda 5 over MIDI.
+5. Unplug for two seconds and repeat step 3. Choose **Try Song Mode** and approve the prompt. Select the **ocarina** for free play or the **music note** for songs. Hold one pad and press PLAY, then release both. Other pads won’t interrupt the song. Press PLAY again to stop.
 
 If update mode times out, unplug and repeat step 3. If the app rejects the updater, check the model and version. Renaming a different file won't work.
 
-**Export Windows install image** exports the verified application as `song-mode.bin`, equivalent to the flash build's `probe.bin`. It is not a complete update package. Only the [legacy Windows writer](../guides/windows-vendor-kit.md) needs this export. The [Windows Qt app](../guides/windows.md) reads the original HORI updater directly. Keep backups and generated files private.
+**Export Windows install image** exports the verified application as `song-mode.bin`, equivalent to the flash build's `probe.bin`. It is not a complete update package. The [legacy Windows writer guide](../guides/windows-vendor-kit.md) requires an older image. Do not use the 0.2.3 export with that guide. The [Windows Qt app](../guides/windows.md) reads the original HORI updater directly. Keep backups and generated files private.
 
 ## Experimental permanent installation and restore
 
@@ -43,3 +43,7 @@ Tested SDK revision was `86e63460d9254c6a07bc3782d48f48b54d9ef76f`. The script r
 The default build uses an ad hoc signature for local testing. For a Developer ID build, set `OCARINA_SIGN_ID` to a Developer ID Application identity and run `./build-preview.sh`. The helper, embedded libraries and app must use the same team. Set `NOTARY_PROFILE` to a notarytool Keychain profile, then run `./notarize.sh` to upload the signed preview to Apple. It staples the ticket, checks Gatekeeper and runs the tests against the extracted release ZIP. Publish only the versioned ZIP, never the intermediate preview archive.
 
 Review redistribution rights for the SDK components and song content, the privileged helper and signed hardware operation before public distribution. The Mac app is independent of HORI and Nintendo.
+
+## Updating from 0.2.1
+
+Back up the installed firmware. If the app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](../guides/recovery.md).

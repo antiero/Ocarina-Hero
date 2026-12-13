@@ -4,7 +4,7 @@ Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, ch
 
 > **Before you install**
 >
-> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.
+> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.
 
 | What you want to do | Guide |
 | --- | --- |
@@ -19,11 +19,11 @@ Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, ch
 
 ## Features & Play Modes
 
-**Auto** plays Zelda 5. **Free** selects Song Mode. Both use the built-in speaker and send the same notes over USB MIDI. CC 102 and Program Change still select manual fingerings until the switch moves or the device restarts.
+The **ocarina** symbol selects free play (Zelda 5). The **music note** selects Song Mode. Both use the built-in speaker and send the same notes over USB MIDI. CC 102 and Program Change still select manual fingerings until the switch moves or the device restarts.
 
 ### Song Mode
 
-Lift all fingers, including thumbs, and tap one pad. Release it to let the song finish. Tap another pad to replace the song or tap the same one again to restart it. Press PLAY to stop. Holding a pad does not loop the song.
+Hold one pad and press PLAY to start its song. Release both and the song will finish on its own. Touching other pads during playback has no effect. Press PLAY again to stop.
 
 The sequence follows the twelve masks at offset 0x2416a in HORI 0.77 and the [manual](https://hori.jp/manual/nsx-261/) on page 6. Pad names follow Ocarina Hero. The notes, rests and 90 bpm tempo come from [the songbook](../../src/lib/engine/hori-book.ts).
 
@@ -93,6 +93,8 @@ The music build also needs Node.js 24 and the private unpacked 0.77 application 
 - `tools/debug/` — bring-up/diagnostic scripts from the enumeration investigation
 
 ## Hardware test history
+
+On 13 December 2026, the player tested both switch positions and PLAY in RAM on one NSX-261. The Mac installer verified the new firmware on flash and the instrument reconnected as Ocarina USB-MIDI. The Windows and Linux builds have not been tested on hardware with this revision.
 
 The earlier MIDI-only switch build was installed successfully. The speaker and Song Mode build was tested in RAM on 12 December 2026. The player confirmed audible playback and the MIDI capture contained complete performances of Song of Storms and Zelda’s Lullaby from individual taps. The Song Mode flash image (SHA-256 prefix `2f8ad1d5`) was installed on the same device. After a normal USB reconnect it enumerated as Ocarina USB-MIDI and sent Serenade of Water with matching note releases. Recorded quarter-note intervals were about 0.83 seconds versus 0.67 seconds expected at 90 bpm. Moving the code to SRAM alone still gave 72.46 bpm. The revised build (`e7d8539a`) shortens the touch bus delay and services the DAC between bytes while SCL is low. After installation and a normal USB restart, Zelda’s Lullaby measured 90.38 bpm from first to last note onset. The player confirmed the speed correction.
 

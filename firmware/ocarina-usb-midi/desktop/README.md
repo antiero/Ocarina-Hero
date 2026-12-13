@@ -4,7 +4,7 @@ Experimental PySide6 utility for the HORI Electric Ocarina of Time NSX-261. The 
 
 ## Compatibility
 
-The x64 executable was built and tested in a Windows 11 VM on Apple silicon with USB passthrough. The stock backup matched the Mac capture byte for byte. Temporary playback, permanent installation and playback after a normal reconnect worked on one NSX-261. The resulting full flash backup matched the Mac-installed Song Mode image byte for byte. The Windows app restored HORI 0.77 and the instrument reconnected as a USB HID gamepad. In UTM the MIDI interface can reconnect to macOS. Native Windows MIDI detection and hardware access on Linux still need separate verification.
+The new controls were tested on a Mac. The previous x64 executable was built and tested in a Windows 11 VM on Apple silicon with USB passthrough. The stock backup matched the Mac capture byte for byte. Temporary playback, permanent installation and playback after a normal reconnect worked on one NSX-261. The resulting full flash backup matched the Mac-installed Song Mode image byte for byte. The Windows app restored HORI 0.77 and the instrument reconnected as a USB HID gamepad. In UTM the MIDI interface can reconnect to macOS. Native Windows MIDI detection and hardware access on Linux still need separate verification.
 
 ## Use the preview
 
@@ -15,7 +15,7 @@ For a Windows walkthrough, see [Build, install and restore on Windows](../guides
 3. Get [HORI’s original NSX-261 update_V077.exe](https://stores.horiusa.com/nsx-261/firmware/). Use **Download Firmware** on the English page and save the EXE from Google Drive. Click **Choose updater** and select the file. The app checks its SHA-256 locally and reads the necessary tables without executing the updater.
 4. Remove the batteries and disconnect headphones. Hold the physical **PLAY button on the mouthpiece** while plugging in a USB data cable, then release it. Cancel any request to format or initialise a disk. In a VM, give **UACDemoV1.0** to the guest.
 5. Choose **Back up**. Two complete reads must match. Use **Show backups** and keep the file private. A backup captures the current firmware and is not a recovery installer.
-6. Unplug for two seconds. Reconnect holding PLAY, then release it. **Try now** runs in RAM until unplugged. In Free, tap a pad to play a song. In Auto, check MIDI input. If a VM loses the device after launch, look for **Ocarina USB-MIDI** on the host.
+6. Unplug for two seconds. Reconnect holding PLAY, then release it. **Try now** runs in RAM until unplugged. With the music note selected, hold one pad and press PLAY to start a song. Select the ocarina for free play and check MIDI input. If a VM loses the device after launch, look for **Ocarina USB-MIDI** on the host.
 
 ## Permanent changes
 
@@ -29,7 +29,7 @@ Confirm the operation and leave USB connected until flash verification completes
 
 Use Python 3.12 on the target OS. Clone the repository and run the commands below from `firmware/ocarina-usb-midi/desktop`. Keep the sibling `tools` and `macos` directories in place. Save these two files in Downloads.
 
-- [Ocarina MIDI 0.2.1 ZIP](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.2.1/Ocarina-MIDI-0.2.1-macOS-arm64.zip) — keep it zipped. The preparation script checks the archive SHA-256 and extracts only two firmware templates, the UC03 reader and its licence. No Mac is required.
+- [Ocarina MIDI 0.2.3 ZIP](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.2.3/Ocarina-MIDI-0.2.3-macOS-arm64.zip) — keep it zipped. The preparation script checks the archive SHA-256 and extracts only two firmware templates, the UC03 reader and its licence. No Mac is required.
 - [HORI 0.77](https://stores.horiusa.com/nsx-261/firmware/) — click **Download Firmware** and save `NSX-261 update_V077.exe`. The script reads this file locally to check both reconstructed images.
 
 Neither download is executed. This builds the desktop application using existing firmware resources. Recompiling the device firmware itself requires the [firmware toolchain](../guides/mac.md#what-you-need). Stop if any step fails.
@@ -44,7 +44,7 @@ Build on the target CPU architecture. The x86-64 and ARM64 packages were tested 
 
 ```sh
 export HORI_UPDATER="$HOME/Downloads/NSX-261 update_V077.exe"
-archive="$HOME/Downloads/Ocarina-MIDI-0.2.1-macOS-arm64.zip"
+archive="$HOME/Downloads/Ocarina-MIDI-0.2.3-macOS-arm64.zip"
 python3.12 -m venv build/env
 . build/env/bin/activate
 python -m pip install -r requirements.txt

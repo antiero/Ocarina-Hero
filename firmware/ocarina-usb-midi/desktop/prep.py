@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from engine import ROOT, HERE, LOADER, digest, prepare
 
-MAC_ZIP = "90b0f9de825bcebd35274a6ae8eab0ce78a9a4eed639d6095e7229d8d59dff76"
+MAC_ZIP = "d615530a86d509acff5030d73dd4310e54f2f766953b712ef9492d2bbc51d6e0"
 FILES = ("ram.template", "flash.template", "isd/uc03loader.bin", "Jieli-LICENSE.txt")
 
 
@@ -17,7 +17,7 @@ def release_files(path):
 
     data = path.read_bytes()
     if digest(data) != MAC_ZIP:
-        raise ValueError("Expected the original Ocarina-MIDI-0.2.1-macOS-arm64.zip from GitHub.")
+        raise ValueError("Expected the original Ocarina-MIDI-0.2.3-macOS-arm64.zip from GitHub.")
     base = "Ocarina MIDI.app/Contents/"
     with ZipFile(io.BytesIO(data)) as archive, TemporaryDirectory() as tmp:
         helper = Path(tmp) / "device"
@@ -40,7 +40,7 @@ def local_files(source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", type=Path, help="Unmodified Mac 0.2.1 ZIP")
+    parser.add_argument("--release", type=Path, help="Unmodified Mac 0.2.3 ZIP")
     args = parser.parse_args()
     if not os.environ.get("HORI_UPDATER"):
         parser.error("Set HORI_UPDATER to the official NSX-261 update_V077.exe path.")

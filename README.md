@@ -21,9 +21,9 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 
 **You can play Ocarina Hero with the original HORI firmware.** Keep it if you want the browser to read individual pads over WebHID.
 
-The [custom USB-MIDI firmware](firmware/ocarina-usb-midi/README.md) lets the NSX-261 play through its own speaker on USB power and send notes directly to a DAW. Auto plays Zelda 5. Free plays one of twelve songs with a single tap.
+The [custom USB-MIDI firmware](firmware/ocarina-usb-midi/README.md) lets the NSX-261 play through its own speaker on USB power and send notes directly to a DAW. The ocarina icon selects free play (Zelda 5). With the music note selected, hold one pad and press PLAY to start one of twelve songs.
 
-[Windows Qt setup](firmware/ocarina-usb-midi/guides/windows.md) · [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) · [Linux build](firmware/ocarina-usb-midi/desktop/README.md#linux-build) · [Recovery](firmware/ocarina-usb-midi/guides/recovery.md)
+[Windows Qt setup](firmware/ocarina-usb-midi/guides/windows.md) · [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) · [Linux build](firmware/ocarina-usb-midi/desktop/README.md#linux-build) · [Recovery](firmware/ocarina-usb-midi/guides/recovery.md)
 
 Windows users can build the Qt app from public downloads. The Windows EXE is unsigned and has not been published yet. The Mac and Windows apps were tested on one NSX-261. Linux USB access still needs hardware testing.
 

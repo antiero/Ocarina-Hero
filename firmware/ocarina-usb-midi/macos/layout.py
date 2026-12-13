@@ -32,8 +32,9 @@ def prefixes(path, song):
     return {"install": encoded[:END-START], "restore": original[:END-START]}
 
 
+PREVIOUS_SONG = "28e18aad6c34ec6d5cbe61b52bcaccb17ddca6080858773a0b8cb5c3ff04f285"
 TARGETS = {
-    "install": "28e18aad6c34ec6d5cbe61b52bcaccb17ddca6080858773a0b8cb5c3ff04f285",
+    "install": "6e5a3e411e1b93baffb6c236163286a790520b458954b3d0d4ab81a9ff598eb9",
     "restore": "5abb0d17fc13f5dff84b271eea4b075a6b1d9e44a53a785c6a88887cbf95bd89",
 }
 BOOT = "c77eea94bf408b91b4d9bf09813d14efb7b8fa62c3005ca835ccd39a96e9799b"
@@ -54,7 +55,7 @@ def plan(before, action, target):
     current = digest(before[START:END])
     if current == TARGETS[action]:
         raise ValueError("This firmware is already installed.")
-    if current not in TARGETS.values():
+    if current not in TARGETS.values() and not (action == "restore" and current == PREVIOUS_SONG):
         raise ValueError("Unrecognised application. Use HORI recovery.")
     return before[:START] + target + before[END:]
 

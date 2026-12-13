@@ -26,6 +26,8 @@ Check that `known_incompatible` is empty and that `sdk-midi/build/manifest.json`
 | `sdk-midi/build-ram/probe.bin` | Temporary test only. Never flash this file. |
 | Raw backup, stock `app.bin` or a vendor `.fw` | Keep separate from the custom application. |
 
+**Do not use the 0.2.3 export with this guide.** For the new switch layout and PLAY controls, use the [Qt app](windows.md).
+
 The commands below are pinned to the tested **9,528-byte** Song Mode image from [commit 1094be9](https://github.com/antiero/Ocarina-Hero/commit/1094be9ad52eaaff127e319a2346cb5749b7e067). A different hash means a different build. Stop and check the files instead of substituting a new hash just to pass the check.
 
 Create a private folder on Windows. Copy the flash application into it as `song-mode.bin`, plus [flash-from-share.ps1](../tools/flash-from-share.ps1) from the repository. Put your matching vendor kit in the `isd` subfolder. The script uses the following layout.
