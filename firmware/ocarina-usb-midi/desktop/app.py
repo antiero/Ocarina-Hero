@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QApplication, QWidget, QLabel, QPushButton, QVBox
                                QHBoxLayout, QFrame, QMessageBox, QFileDialog, QProgressBar)
 import engine
 
-SITE = "https://hori.jp/topics-/update/nsx-261/"
+SITE = "https://stores.horiusa.com/nsx-261/firmware/"
 NAMES = {"update": "Update mode", "midi": "USB MIDI connected", "stock": "HORI connected",
          "waiting": "Connect your ocarina", "multiple": "Connect only one ocarina",
          "error": "USB unavailable"}

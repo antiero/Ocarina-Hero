@@ -4,13 +4,13 @@ Experimental PySide6 utility for the HORI Electric Ocarina of Time NSX-261. The 
 
 ## Compatibility
 
-The x64 executable was built and tested in a Windows 11 VM on Apple silicon with USB passthrough. The stock backup matched the Mac capture byte for byte. Temporary playback, permanent installation and playback after a normal reconnect worked on one NSX-261. The resulting full flash backup matched the Mac-installed Song Mode image byte for byte. After restoration the instrument reconnected as HORI HID. In UTM the MIDI interface can reconnect to macOS. Native Windows MIDI detection and hardware access on Linux still need separate verification.
+The x64 executable was built and tested in a Windows 11 VM on Apple silicon with USB passthrough. The stock backup matched the Mac capture byte for byte. Temporary playback, permanent installation and playback after a normal reconnect worked on one NSX-261. The resulting full flash backup matched the Mac-installed Song Mode image byte for byte. The Windows app restored HORI 0.77 and the instrument reconnected as a USB HID gamepad. In UTM the MIDI interface can reconnect to macOS. Native Windows MIDI detection and hardware access on Linux still need separate verification.
 
 ## Use the preview
 
 1. **Windows 11** — Copy the portable `Ocarina-MIDI.exe` to a local folder. It asks for administrator access to talk to the USB storage driver. This development build is unsigned. Only run a trusted copy. No separate Python installation or vendor flashing kit is needed for the packaged app.
 2. **Linux** — Extract the archive matching your CPU, keep the folder together and run `./Ocarina-MIDI/Ocarina-MIDI`. Use a desktop session with libusb 1.0 and USB device permissions. USB operations on Linux have not been tested on hardware. Avoid permanent changes on Linux at this stage.
-3. Get [HORI’s original NSX-261 update_V077.exe](https://hori.jp/topics-/update/nsx-261/). Click **Choose updater** and select the file. The app checks its SHA-256 locally and reads the necessary tables without executing the updater.
+3. Get [HORI’s original NSX-261 update_V077.exe](https://stores.horiusa.com/nsx-261/firmware/). Use **Download Firmware** on the English page and save the EXE from Google Drive. Click **Choose updater** and select the file. The app checks its SHA-256 locally and reads the necessary tables without executing the updater.
 4. Remove the batteries and disconnect headphones. Hold the physical **PLAY button on the mouthpiece** while plugging in a USB data cable, then release it. Cancel any request to format or initialise a disk. In a VM, give **UACDemoV1.0** to the guest.
 5. Choose **Back up**. Two complete reads must match. Use **Show backups** and keep the file private. A backup captures the current firmware and is not a recovery installer.
 6. Unplug for two seconds. Reconnect holding PLAY, then release it. **Try now** runs in RAM until unplugged. In Free, tap a pad to play a song. In Auto, check MIDI input. If a VM loses the device after launch, look for **Ocarina USB-MIDI** on the host.
