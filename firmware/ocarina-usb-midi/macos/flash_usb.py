@@ -1,7 +1,7 @@
 """Narrow UC03 transport for three application sectors only."""
 import binascii
 import struct
-from mac_load_helper import cdb
+from uc03 import cdb
 from layout import ORDER, SECTOR, SIZE, START, validate_target
 
 
