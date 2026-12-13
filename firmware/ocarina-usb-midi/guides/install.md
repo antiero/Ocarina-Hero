@@ -16,7 +16,7 @@ The source is available. There is no public download containing everything neede
 - **With a local [Mac preview](../macos/README.md)**, use the official 0.77 updater to try Song Mode until unplugged. The experimental Mac writer supports only the verified 0.77 layout and its matching Mac installation. See [Mac installation and restore](../macos/README.md#experimental-permanent-installation-and-restore).
 - **For a temporary test from Terminal**, you need the [Mac build inputs](mac.md#what-you-need) or a matching RAM build and manifest from a trusted builder. Turning off USB power ends the test.
 - **For a Windows install**, you also need the [Windows vendor kit](windows.md#prepare-the-files), the separate flash build and a verified backup. A Windows-only backup workflow has not been tested here.
-- **If you only have this repository**, stop here. It omits proprietary SDK objects, the unpacked stock application, device keys and the Windows flashing tools. HORI’s [official updater](https://hori.jp/topics-/update/nsx-261/) installs HORI firmware. It cannot install the custom image.
+- **If you only have this repository**, stop here. It omits proprietary SDK objects, the unpacked stock application, device keys and the Windows flashing tools. HORI’s [official updater](https://stores.horiusa.com/nsx-261/firmware/) installs HORI firmware. It cannot install the custom image.
 
 ## Find the port
 

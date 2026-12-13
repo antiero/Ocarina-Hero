@@ -14,21 +14,14 @@ import usb.core
 import usb.util
 from usb.backend import libusb1
 
-def decode_mengli(data):
-    # Same CRC-1021 scrambling as jltech/cipher.py; stdlib avoids crcmod dependency.
-    magic = "孟黎我爱你，玉林".encode('gb2312')
-    crc = binascii.crc_hqx(b'\xff\xff', 0xffff)
-    result = bytearray(data)
-    for i in range(len(result)):
-        crc = binascii.crc_hqx(magic[i % len(magic):i % len(magic)+1], crc)
-        result[i] ^= crc & 0xff
-    return bytes(result)
+from uc03 import decode_mengli
 
 def boot_device():
     library = Path(getattr(sys, '_MEIPASS', '/opt/homebrew/lib')) / 'libusb-1.0.dylib'
-    backend = libusb1.get_backend(find_library=lambda _: str(library))
+    backend = (libusb1.get_backend() if sys.platform.startswith("linux") else
+               libusb1.get_backend(find_library=lambda _: str(library)))
     if backend is None:
-        raise RuntimeError('Homebrew libusb unavailable')
+        raise RuntimeError('libusb unavailable')
     matches = list(usb.core.find(find_all=True, idVendor=0x4c4a, idProduct=0x3435, backend=backend))
     if len(matches) != 1:
         raise RuntimeError('Expected exactly one UC03 bootloader; found '+str(len(matches)))
@@ -48,8 +41,9 @@ class ReadOnlyBOT:
     def __enter__(self):
         self.device, self.intf = boot_device()
         try:
-            self.device.detach_kernel_driver(self.intf.bInterfaceNumber)
-            self.detached = True
+            if not sys.platform.startswith("linux") or self.device.is_kernel_driver_active(self.intf.bInterfaceNumber):
+                self.device.detach_kernel_driver(self.intf.bInterfaceNumber)
+                self.detached = True
             # Give macOS time to release the interface without reattaching
             # the storage driver between transient claim failures.
             for delay in (0.15, 0.4, 0.9):

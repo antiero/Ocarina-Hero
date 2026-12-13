@@ -139,7 +139,7 @@ struct Setup: View {
             Spacer()
             PortHelp()
             Menu {
-                Link("Download HORI 0.77", destination: URL(string: "https://hori.jp/topics-/update/nsx-261/")!)
+                Link("Download HORI 0.77", destination: URL(string: "https://stores.horiusa.com/nsx-261/firmware/")!)
                 Button("Show backups in Finder") {
                     NSWorkspace.shared.open(URL.applicationSupportDirectory.appending(path: "Ocarina MIDI/Backups"))
                 }.disabled(backup == nil)
@@ -202,7 +202,7 @@ struct Setup: View {
             }
             HStack {
                 if !verified && message.isEmpty {
-                    Link("Get HORI 0.77", destination: URL(string: "https://hori.jp/topics-/update/nsx-261/")!).foregroundStyle(Color.accentColor)
+                    Link("Get HORI 0.77", destination: URL(string: "https://stores.horiusa.com/nsx-261/firmware/")!).foregroundStyle(Color.accentColor)
                 } else if message.isEmpty {
                     Text("NSX-261").monospaced()
                 }

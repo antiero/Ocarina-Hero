@@ -33,7 +33,7 @@ If you installed Song Mode using the Mac app on a supported 0.77 device, follow 
 
 **After a permanent installation**, the project has no one-click undo or raw backup restore command. If the device still enters update mode, HORI’s Windows updater is the recovery option to try. HORI documents the stock update procedure. Recovery from every custom or interrupted installation has not been verified.
 
-1. On Windows 10 or 11, get the official updater from [HORI’s NSX-261 update page](https://hori.jp/topics-/update/nsx-261/). Read the current instructions and confirm the model before continuing.
+1. On Windows 10 or 11, get the official updater from [HORI’s NSX-261 update page](https://stores.horiusa.com/nsx-261/firmware/). Read the current instructions and confirm the model before continuing.
 2. Close the custom tools. Open the official updater, hold PLAY while connecting USB, then release it. Give Windows access to **UACDemoV1.0**.
 3. If the updater recognises the instrument, follow HORI’s **DOWNLOAD** procedure. Keep USB connected throughout. For the 0.77 updater, HORI specifies **100%** and **Device Ver 0.77** as the completion checks.
 4. Once finished, reconnect normally and check for the original gamepad in Ocarina Hero.
