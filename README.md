@@ -14,6 +14,7 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 - **Songbook:** the 12 songs from HORI's songbook, plus your own songs, which you can record by playing or type in as text.
 - **Practice:** step through a song note by note, with the next fingering shown on the ocarina.
 - **Stage:** a setlist for live gigs. Each song gets its own MIDI channel and program, and finishing a motif can fire a MIDI trigger.
+- **Mixed reality (Meta Quest 3):** plug the ocarina into the headset and see your notes in the room around you. See [Mixed reality on Meta Quest 3](#mixed-reality-on-meta-quest-3).
 - **MIDI out:** route notes to Ableton, Logic, GarageBand or hardware synths. It keeps playing when the browser is in the background.
 - **Offline-friendly:** fonts, sounds and saved songs all live in your browser. Nothing is sent anywhere.
 
@@ -34,6 +35,27 @@ The USB-C port is hidden **inside the battery compartment** on the back of the o
 | USB-C port in the battery compartment | Cable connected |
 | --- | --- |
 | ![USB-C port at the pointed end of the open battery compartment](docs/hardware/usb-c-port-closeup.webp) | ![Ocarina from the back with a USB-C cable plugged into the battery compartment](docs/hardware/usb-c-cable-connected.webp) |
+
+## Mixed reality on Meta Quest 3
+
+With the [custom USB-MIDI firmware](firmware/ocarina-usb-midi/README.md), the ocarina works when it's plugged straight into a Quest 3's USB-C port: the headset powers it and reads its notes over Web MIDI. Ocarina Hero's AR mode then shows what you play around you, over passthrough.
+
+- **Free Play:** each note rises from a golden ring as a glowing glyph, the Zelda button letter in its colour or the note name. It settles in an arc by pitch, low notes to the left and high notes to the right and higher, and stays lit while you hold it. A fading ribbon joins each note to the one before, so a melody leaves its shape in the air.
+- **Stage:** a floating golden staff shows the current song from your Stage setlist. Notes fill in as you play them, and a wrong note slips off the staff. When you finish the song, the staff flashes, the notes light up again in the song's rhythm, then dissolve into rising light as the title appears.
+
+| Free Play | Stage |
+| --- | --- |
+| ![Glowing note glyphs arcing over a music room in Free Play](docs/screenshots/ar-free-play.jpg) | ![A floating golden staff replaying a finished song, each note lighting up in turn](docs/screenshots/ar-stage.jpg) |
+
+*Captured in Meta's Quest 3 emulator with a simulated room.*
+
+To use it:
+
+1. On the Quest 3, open **ocarinahero.cc** in the Meta Quest Browser and choose **AR**. The AR button only appears on XR headsets. From **Stage**, the **AR** button opens your setlist in AR.
+2. Plug the ocarina into the headset's USB-C port and tap **Enable MIDI**.
+3. Tap **Enter AR**. A panel below the scene switches between Free Play and Stage, changes song, recentres the scene and exits. Point a controller at it and pull the trigger, or pinch with hand tracking.
+
+**Demo** plays a song as simulated MIDI, so you can see the visuals without the ocarina. To try AR without a headset, open [`/xr?emulate`](https://ocarinahero.cc/xr?emulate) in a desktop Chromium browser. It runs Meta's [Immersive Web Emulation Runtime](https://github.com/meta-quest/immersive-web-emulation-runtime) as a Quest 3 in a simulated room.
 
 ## Screenshots
 
@@ -91,7 +113,7 @@ WebHID strips the report ID (`1`) from `event.data`, leaving a **63-byte** `Data
 2. **Browser Prototype (`docs/reference/prototype-webhid-midi.html`):**
    - Verified live WebHID parsing, all 28 fingerings from HORI's fingering chart, a configurable settle filter (`30 ms` default to suppress transient finger shapes between notes), and Web MIDI output to macOS IAC Driver.
 3. **Automated Unit & End-to-End Suites:**
-   - **Vitest (`npm test`):** 13 test files (106 tests) verifying the fingering tables, `Performer` state machine (legato, settle filter, momentary `−`/`+` pitch bends, and note-off guarantees on disconnect/channel/mode changes), `MotifWatcher`, `StageFollower`, `PracticeRun`, and song/settings storage.
+   - **Vitest (`npm test`):** 17 test files (125 tests) verifying the fingering tables, `Performer` state machine (legato, settle filter, momentary `−`/`+` pitch bends, and note-off guarantees on disconnect/channel/mode changes), `MotifWatcher`, `StageFollower`, `PracticeRun`, song/settings storage, and the AR mode's MIDI simulator, note colours and headset detection.
    - **Playwright (`npm run e2e`):** 7 browser specs using a simulated WebHID + Web MIDI ocarina (`tests/e2e/sim-ocarina.ts`), including tests that verify MIDI continues flowing when `document.visibilityState === 'hidden'` and `requestAnimationFrame` is paused.
 
 ---
@@ -124,7 +146,7 @@ Yes. Note detection is driven directly by incoming HID `inputreport` events and 
 Yes. Enable MIDI via the top-right dot (or `/settings`) and route it through a virtual MIDI bus (**IAC Driver** on macOS, **loopMIDI** on Windows) into any DAW or synth.
 
 ### Does it work on iPhone, iPad, or Android?
-No—mobile browsers do not support WebHID, so a desktop Chromium browser (macOS, Windows, or Linux) is required.
+Not on phones or tablets: mobile browsers don't support WebHID, so a desktop Chromium browser (macOS, Windows, or Linux) is required. The exception is the Meta Quest 3: with the custom USB-MIDI firmware, the ocarina plugs into the headset and works in the [AR mode](#mixed-reality-on-meta-quest-3).
 
 ### Why do low notes in `12-Hole` mode require so many fingers?
 Just like a real 12-hole transverse ocarina, lower notes (`C4`, `D4`) cover 9–10 holes while higher notes (`F5`) leave holes open. If you want an easier layout, use **`Zelda 5`** (5 mirrored buttons + `−`/`+` pitch bends) with **`Tap`** enabled.

@@ -95,17 +95,23 @@ export class XRPanel {
 		let x = 24;
 		const add = (b: Omit<Button, 'x' | 'y' | 'h'>, gap = 14) => {
 			list.push({ ...b, x, y, h });
-			x += b.w + gap;
+			// Hidden buttons take no room, so the row closes up around them.
+			if (!b.hidden) x += b.w + gap;
 		};
-		add({ id: 'free', label: 'Free Play', w: 200, active: s.mode === 'free' });
+		add({ id: 'free', label: 'Free Play', w: 230, active: s.mode === 'free' });
 		add({ id: 'stage', label: 'Stage', w: 150, active: s.mode === 'stage' }, 24);
 		const stage = s.mode === 'stage';
 		add({ id: 'prev', label: '', icon: 'prev', w: 78, hidden: !stage });
-		add({ id: 'title', label: s.songTitle, w: 300, passive: true, hidden: !stage });
+		add({ id: 'title', label: s.songTitle, w: 260, passive: true, hidden: !stage });
 		add({ id: 'next', label: '', icon: 'next', w: 78, hidden: !stage }, 24);
 		add({ id: 'demo', label: s.demoPlaying ? 'Stop' : 'Demo', icon: s.demoPlaying ? 'stop' : 'play', w: 175 });
-		add({ id: 'recenter', label: 'Recenter', w: 175, hidden: !s.inXR });
-		add({ id: 'exit', label: 'Exit', w: 112, hidden: !s.inXR });
+		add({ id: 'recenter', label: 'Recenter', w: 210, hidden: !s.inXR });
+		add({ id: 'exit', label: 'Exit', w: 120, hidden: !s.inXR });
+		// Centre the visible buttons in the panel.
+		const shown = list.filter((b) => !b.hidden);
+		const right = Math.max(...shown.map((b) => b.x + b.w));
+		const shift = (CW - right - 24) / 2;
+		for (const b of list) b.x += shift;
 		list.push({
 			id: 'status',
 			x: 24,
@@ -189,7 +195,9 @@ export class XRPanel {
 				ctx.font = `600 31px ${DISPLAY_FONT}`;
 				ctx.textAlign = 'center';
 				ctx.textBaseline = 'middle';
-				spaced(ctx, b.label.toUpperCase(), tx, cy + 1, 2.5);
+				// Keep clear padding inside the border; shrink long labels to fit.
+				const room = b.icon ? b.w - 54 - 18 : b.w - 36;
+				fit(ctx, b.label.toUpperCase(), tx, cy + 1, room, 2.5);
 			}
 			ctx.restore();
 		}
