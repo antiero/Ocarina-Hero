@@ -14,7 +14,7 @@ if not getattr(sys, "frozen", False):
 
 from uc03 import BASE, ReaderCommands, cdb, decode_mengli, start_reader
 from release import LOADER, checked, digest, extract_tables, restore
-from layout import SIZE, START, END, TARGETS, execute, plan, prefixes, validate_target
+from layout import SIZE, START, END, PREVIOUS_SONG, execute, plan, prefixes, validate_target
 
 
 def prepare(path):

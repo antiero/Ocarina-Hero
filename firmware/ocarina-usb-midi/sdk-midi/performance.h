@@ -9,12 +9,16 @@ typedef struct {
     Player player;
 } Performance;
 
+static enum Mode switch_mode(const ModeSwitch *sw) {
+    return sw->free_position ? ZELDA : SONG;
+}
+
 static void select_mode(Performance *p, enum Mode mode) {
     if (p->mode == mode) return;
     p->mode = mode;
     p->manual = p->pending = -1;
     stop_song(&p->player);
-    p->player.held = 1;
+    p->player.play_down = 1;
 }
 
 static void configure(Performance *p) {
@@ -54,8 +58,8 @@ static void manual_touch(Performance *p, u16 mask, int play) {
 
 static void perform(void) {
     ModeSwitch sw=mode_switch_init();
-    Performance p={.mode=sw.free_position ? SONG : ZELDA, .tap=1,
-                   .manual=-1, .pending=-1, .last_state=-1};
+    Performance p={.mode=switch_mode(&sw), .tap=1,
+                   .player={.play_down=1}, .manual=-1, .pending=-1, .last_state=-1};
     dac_setup();
     JL_AUDIO->DAC_VL0=0x20002000;
     int sent=-1, state=-1;
@@ -71,7 +75,7 @@ static void perform(void) {
         if ((int)(frames-next_poll)>=0 || ++guard>=5000) {
             guard=0;
             next_poll=frames+320;
-            if (mode_switch_moved(&sw)) select_mode(&p, sw.free_position ? SONG : ZELDA);
+            if (mode_switch_moved(&sw)) select_mode(&p, switch_mode(&sw));
             u16 mask=0;
             int play=!(JL_PORTB->IN & PLAY_BIT);
             if (read_touch_mask(&mask)) {

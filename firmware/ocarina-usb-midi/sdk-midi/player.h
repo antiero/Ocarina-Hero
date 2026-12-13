@@ -5,7 +5,7 @@ enum Mode { ZELDA, CHROMATIC, SONG };
 typedef struct {
     const struct Event *next;
     unsigned end, gate;
-    unsigned short held, candidate;
+    unsigned short play_down, candidate;
     int note;
 } Player;
 
@@ -14,25 +14,25 @@ static void stop_song(Player *p) {
     p->note = -1;
 }
 
-/* One clean press starts a phrase. A chord never fires on the way up. */
-static void song_touch(Player *p, unsigned mask, int stop, unsigned now) {
-    if (stop) {
-        stop_song(p);
-        p->held = 1;
-    } else if (!mask) {
-        p->held = 0;
-    } else if (mask & (mask - 1)) {
-        p->held = 1;
-    } else if (!p->held && mask == p->candidate) {
-        for (unsigned i = 0; i < 12; i++) {
-            if (song_masks[i] != mask) continue;
-            p->next = songs[i];
-            p->end = now;
-            p->held = 1;
-            break;
-        }
-    }
+/* Only a fresh PLAY press can start or stop playback. */
+static void song_touch(Player *p, unsigned mask, int play, unsigned now) {
+    int pressed = play && !p->play_down;
+    unsigned previous = p->candidate;
+    p->play_down = play;
     p->candidate = mask;
+    if (!pressed) return;
+    if (p->next) {
+        stop_song(p);
+        return;
+    }
+    // Require the same single pad on two consecutive polls.
+    if (!mask || mask != previous || (mask & (mask - 1))) return;
+    for (unsigned i = 0; i < 12; i++) {
+        if (song_masks[i] != mask) continue;
+        p->next = songs[i];
+        p->end = now;
+        return;
+    }
 }
 
 /* 90 bpm, sixteenth-note ticks. Accumulate deadlines across notes and rests. */

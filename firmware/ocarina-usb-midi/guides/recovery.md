@@ -7,8 +7,8 @@
 After a **temporary test**, leave USB connected. After a **permanent install**, unplug once the installer confirms completion, then reconnect without holding the **PLAY button on the mouthpiece**. Keep the pads clear for a few seconds while the sensor settles.
 
 1. Look for **Ocarina USB-MIDI** in your DAW or MIDI monitor. For Ocarina Hero, open **Settings → MIDI → Input** and select **Ocarina USB-MIDI**. Allow MIDI access in the browser. The normal WebHID picker is for HORI firmware.
-2. Set the switch to **Auto**. Tap and release one of the two small pads. You should hear D4 from the instrument and see MIDI note 62 start and stop. If your computer also plays a software instrument, mute that track while checking the speaker.
-3. Set the switch to **Free**. Lift your thumbs and all fingers. Tap and release one pad. The song should continue after release. Press PLAY to stop it. [Find a song by pad](../README.md#song-mode).
+2. Set the switch to **Ocarina**. Tap and release one of the two small pads. You should hear D4 from the instrument and see MIDI note 62 start and stop. If your computer also plays a software instrument, mute that track while checking the speaker.
+3. Set the switch to **Music note**. Lift your thumbs and all fingers. Hold one pad, press PLAY, then release both. Touch another pad. The original song should keep playing. Press PLAY to stop it. [Find a song by pad](../README.md#song-mode).
 4. To confirm a permanent install, repeat these checks after a normal reconnect with no loader running. A temporary build disappears when USB power is removed.
 
 ## Troubleshooting
@@ -22,7 +22,7 @@ After a **temporary test**, leave USB connected. After a **permanent install**, 
 | The legacy vendor script reports a missing file such as `ota.bin` | Check the [vendor folder](windows-vendor-kit.md#prepare-the-files). If the error occurred before writing, correct the missing input before retrying. |
 | The writer reports an error or never confirms completion | If still running, leave the cable connected. Once it exits, retain the log. If sector writing started, treat the device state as unknown. Avoid repeated blind writes. |
 | The Mac sees only UACDemo after a successful write | Release PLAY and reconnect normally. Check whether the VM still owns the USB device. |
-| MIDI appears but songs do not start | Select Free with all pads open, then tap just one pad. A connected app may have overridden the mode. Move the switch to Auto and back to Free. |
+| MIDI appears but songs do not start | Select Music note with all pads open, then hold one pad and press PLAY. A connected app may have overridden the mode. Move the switch to Ocarina and back to Music note. |
 | The original gamepad appears after reconnecting | This is expected after a RAM test. For a permanent install, check for **Flash verified** in the Qt app or the completion log for the legacy writer. |
 
 ## Return to HORI firmware

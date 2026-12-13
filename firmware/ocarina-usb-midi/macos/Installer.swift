@@ -111,12 +111,14 @@ struct Setup: View {
     private var busy: Bool { activity != nil }
     private var ready: Bool { !reconnect && connection == .update }
     private var verified: Bool { !tables.isEmpty }
-    private var canRestore: Bool { verified && currentPrefix == installImage }
+    private var canRestore: Bool { verified && (currentPrefix == installImage ||
+        SHA256.hash(data: currentPrefix).map { String(format: "%02x", $0) }.joined() ==
+        "28e18aad6c34ec6d5cbe61b52bcaccb17ddca6080858773a0b8cb5c3ff04f285") }
     private var canInstall: Bool { verified && currentPrefix == stockImage }
     private var guidance: String {
         if let activity { return activity }
         if connection == .midi && temporary {
-            return "Auto plays Zelda 5. In Free, tap a pad to play a song. Press the mouthpiece button to stop."
+            return "Ocarina icon for free play. Music note for songs. Hold one pad and press PLAY."
         }
         if connection == .unavailable { return "Check your USB cable and Mac permissions." }
         if reconnect { return "Unplug for two seconds before the next operation." }
@@ -166,7 +168,7 @@ struct Setup: View {
             }
             Divider().padding(.leading, 55)
             InstallerRow(symbol: "music.note", title: "Try Song Mode",
-                         detail: "Runs until you unplug the ocarina.", button: "Try now",
+                         detail: "Ocarina for free play, music note for songs.", button: "Try now",
                          enabled: ready && verified, primary: backup != nil) {
                 run("try", input: tables, label: "Loading Song Mode. Keep USB connected.")
             }
@@ -312,11 +314,11 @@ struct Setup: View {
                     let name = action == "install" ? "Song Mode" : "HORI 0.77"
                     message = "\(name) verified on flash. Reconnect without pressing the mouthpiece button."
                 case "export":
-                    guard let destination, data.count == 9528 else { throw CocoaError(.fileReadCorruptFile) }
+                    guard let destination, data.count == 9564 else { throw CocoaError(.fileReadCorruptFile) }
                     try data.write(to: destination, options: .atomic)
                     guard try Data(contentsOf: destination) == data else { throw CocoaError(.fileWriteUnknown) }
                     saved = destination
-                    message = "Saved the verified application image. Use this export only with the Windows kit."
+                    message = "Saved the verified application image. Check the writer’s required image version."
                 case "try":
                     guard data == Data("ready".utf8) else { throw CocoaError(.fileReadCorruptFile) }
                     connection = .midi

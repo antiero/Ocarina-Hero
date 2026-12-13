@@ -199,7 +199,8 @@ class Window(QWidget):
             try:
                 data = self.saved.read_bytes()
                 for mode, target in self.targets.items():
-                    if data[engine.START:engine.END] == target:
+                    prefix = data[engine.START:engine.END]
+                    if prefix == target or (mode == "install" and engine.digest(prefix) == engine.PREVIOUS_SONG):
                         self.mode = "restore" if mode == "install" else "install"
                         engine.plan(data,self.mode,self.targets[self.mode])
                         break
@@ -276,7 +277,7 @@ class Window(QWidget):
             self.saved = job.value
             self.say("Backup verified. Keep this copy private.")
         elif job.name == "try":
-            self.say("In Free, tap a pad to play a song." if job.value else
+            self.say("With the music note selected, hold one pad and press PLAY to start a song." if job.value else
                      "RAM verified. MIDI hasn’t appeared here. If using a VM, check the host computer.")
         else:
             self.say("Flash verified. Reconnect normally without holding PLAY.")

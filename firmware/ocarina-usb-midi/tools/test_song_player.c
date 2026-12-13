@@ -13,11 +13,19 @@ int main(void) {
         song_touch(&p,mask,0,t);
         assert(song_note(&p,t)==-1);
         song_touch(&p,mask,0,t);
+        assert(!p.next);
+        song_touch(&p,mask,1,t);
         int j=0;
         while (songs[i][j].ticks) {
             struct Event e=songs[i][j++];
             assert(song_note(&p,t)==e.note);
-            song_touch(&p,mask,0,t);
+            // Change pads while holding PLAY, then tap with PLAY released.
+            unsigned other=song_masks[(i+1)%12];
+            if (j==1) song_touch(&p,other,1,t);
+            song_touch(&p,0,0,t);
+            song_touch(&p,other,0,t);
+            song_touch(&p,other,0,t);
+            assert(p.next==songs[i]+j);
             t+=(16000*e.ticks+1)/3;
             assert(song_note(&p,t-961)==e.note);
             assert(song_note(&p,t-960)==-1);
@@ -28,18 +36,21 @@ int main(void) {
         song_touch(&p,0,0,t);
         song_touch(&p,mask,0,t);
         song_touch(&p,mask,0,t);
-        assert(song_note(&p,t)==songs[i][0].note);
-        song_touch(&p,0,0,t);
-        song_touch(&p,32,0,t);
-        song_touch(&p,32,0,t);
-        assert(song_note(&p,t)==71);
-        song_touch(&p,32,1,t);
-        assert(song_note(&p,t)==-1);
-        song_touch(&p,0,0,t);
-        song_touch(&p,3,0,t);
-        song_touch(&p,1,0,t);
-        song_touch(&p,1,0,t);
         assert(!p.next);
+        song_touch(&p,mask,1,t);
+        assert(song_note(&p,t)==songs[i][0].note);
+        song_touch(&p,mask,0,t);
+        song_touch(&p,mask,1,t);
+        assert(song_note(&p,t)==-1);
+        song_touch(&p,mask,1,t);
+        assert(!p.next);
+        for (unsigned invalid=0; invalid<=3; invalid+=3) {
+            song_touch(&p,invalid,0,t);
+            song_touch(&p,invalid,1,t);
+            song_touch(&p,mask,1,t);
+            song_touch(&p,mask,1,t);
+            assert(!p.next);
+        }
     }
     assert(all==4095);
     puts("12 song sequences passed");

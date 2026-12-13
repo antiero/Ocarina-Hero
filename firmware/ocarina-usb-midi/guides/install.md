@@ -6,8 +6,8 @@ Custom firmware gives you a direct USB MIDI input for a DAW and sound from the o
 
 | Switch | Custom behaviour |
 | --- | --- |
-| **Auto** | Tap a pad to play a Zelda 5 note. Use the thumbs to shift pitch. |
-| **Free** | Tap one pad to start a song. Press the mouthpiece button (PLAY) to stop. [See all twelve pads](../README.md#song-mode). |
+| **Ocarina** | Tap a pad to play a Zelda 5 note. Use the thumbs to shift pitch. |
+| **Music note** | Hold one pad and press PLAY to start a song. Press PLAY again to stop. [See all twelve pads](../README.md#song-mode). |
 
 ## Can I install it today?
 
@@ -16,7 +16,7 @@ Use the guide for your computer. The hardware tests used one NSX-261 running HOR
 | Platform | How to start |
 | --- | --- |
 | Windows 11 | [Build and use Ocarina MIDI for Windows](windows.md). The Qt app handles backup, trial, installation and restore without a separate vendor kit. |
-| Apple silicon, macOS 14 or later | [Download the signed Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) and follow the [Mac app guide](../macos/README.md). |
+| Apple silicon, macOS 14 or later | [Download the signed Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) and follow the [Mac app guide](../macos/README.md). |
 | Linux | [Build the Qt preview](../desktop/README.md#linux-build). Startup was tested on x86-64 and ARM64. Physical USB operations remain untested. |
 
 Both desktop apps read the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/) locally. Select it in the app and keep it for future restores.
@@ -46,3 +46,7 @@ Keep fingers off the touch pads during startup. If the computer offers to initia
 3. Follow the [Windows Qt](windows.md#install-permanently) or [Mac](../macos/README.md#experimental-permanent-installation-and-restore) instructions and [check both modes after reconnecting](recovery.md#check-playback).
 
 Keep backups and generated firmware images private.
+
+## Updating from 0.2.1
+
+Back up the installed firmware. If the app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](recovery.md).
