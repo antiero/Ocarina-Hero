@@ -4,16 +4,17 @@ Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, ch
 
 > **Before you install**
 >
-> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) is available. The Qt preview is under development. [Check what you need](guides/install.md) before changing the device.
+> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.
 
 | What you want to do | Guide |
 | --- | --- |
 | Use Ocarina Hero with the original firmware | [Connect over WebHID](../../README.md#connecting-the-ocarina) |
+| Install or restore on Windows | [Windows Qt guide](guides/windows.md) |
 | Build the Windows or Linux preview | [Qt desktop guide](desktop/README.md#build-from-source) |
 | Try the native Mac preview | [Ocarina MIDI for Apple silicon](macos/README.md) |
 | Back up and try the new firmware until unplugged | [Mac setup and temporary test](guides/mac.md) |
 | Install Song Mode or restore 0.77 on Apple silicon | [Mac installation and restore](macos/README.md#experimental-permanent-installation-and-restore) |
-| Use the older Windows vendor kit | [Permanent installation on Windows](guides/windows.md) |
+| Use the older Windows vendor kit | [Legacy vendor instructions](guides/windows-vendor-kit.md) |
 | Check the result or return to HORI firmware | [First play and recovery](guides/recovery.md) |
 
 ## Features & Play Modes

@@ -1,78 +1,71 @@
-# Install Song Mode permanently
+# Ocarina MIDI for Windows
 
-[Installation overview](install.md) · [Mac backup and temporary test](mac.md) · [Recovery](recovery.md)
+Use the Qt app to back up a **HORI NSX-261**, try Song Mode over USB, install it permanently or restore HORI 0.77. If you just want to play [Ocarina Hero](https://ocarinahero.cc/) with the original gamepad controls, keep the stock firmware.
 
-This changes flash memory. Use the NSX-261 only. The tested setup used Windows in UTM on a Mac. Keep the computer on stable power, disable sleep for the write and avoid moving the cable.
+The Windows x64 app was tested on one instrument in a Windows 11 VM. The Windows EXE is unsigned. Only run a copy you built yourself or obtained from a trusted source.
 
-**Before continuing**, check that the backup reported `VERIFIED_TWO_PASS_BACKUP` and flash ID `856013`. Test the matching RAM version first. Have the [HORI recovery instructions](recovery.md#return-to-hori-firmware) available on Windows. If any of these steps failed, stop here.
+## Get the app
 
-## Prepare the files
+**Already have `Ocarina-MIDI.exe`?** Put it in a local folder and skip to [Connect the ocarina](#connect-the-ocarina). The packaged app needs no Python installation, separate Jieli kit or device key.
 
-If building from source, continue in the Mac Terminal directory from the [Mac guide](mac.md). Build again **without** `--ram`.
+**Building from GitHub?** The Windows source is on `main`. There is no published Windows EXE yet. You can build it entirely on Windows.
 
-```sh
-.venv/bin/python sdk-midi/build.py
-.venv/bin/python tools/check_r1.py sdk-midi/build/probe.elf
-shasum -a 256 sdk-midi/build/probe.bin
+1. Install Python 3.12 x64 with the Python launcher. Download and extract the [main branch ZIP](https://github.com/antiero/Ocarina-Hero/archive/refs/heads/main.zip) or clone the repository.
+2. Save the [Ocarina MIDI 0.2.1 Mac ZIP](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.2.1/Ocarina-MIDI-0.2.1-macOS-arm64.zip) in Downloads. **Keep this ZIP intact.** The build reads four shared resources from it. No Mac is needed.
+3. On [HORI’s English firmware page](https://stores.horiusa.com/nsx-261/firmware/), click **Download Firmware**. Save `NSX-261 update_V077.exe` in Downloads. Keep it for the app. You do not need to launch it.
+4. Open PowerShell in the extracted repository folder containing `firmware`. Run the commands below one at a time. Stop if any command fails. Adjust the two download paths if necessary.
+
+```powershell
+Set-Location .\firmware\ocarina-usb-midi\desktop
+$env:HORI_UPDATER = "$HOME\Downloads\NSX-261 update_V077.exe"
+$archive = "$HOME\Downloads\Ocarina-MIDI-0.2.1-macOS-arm64.zip"
+py -3.12 -m venv build\env
+$python = ".\build\env\Scripts\python.exe"
+& $python -m pip install -r requirements.txt
+& $python prep.py --release $archive
+& $python -m unittest -v
+& $python pack.py
 ```
 
-Check that `known_incompatible` is empty and that `sdk-midi/build/manifest.json` says `flash-candidate`. Keep the SHA-256 result to compare after transfer. If using a build supplied to you, verify its hash against the trusted builder’s record.
+Preparation checks the ZIP, reader and both firmware images. Expect seven passing tests before packaging. The output is **`build\dist\Ocarina-MIDI.exe`**. Building and testing do not change the ocarina.
 
-| File | Purpose |
+## Connect the ocarina
+
+1. Open **Ocarina-MIDI.exe** and approve the administrator prompt for USB access.
+2. Click **Choose updater…** and select the official `NSX-261 update_V077.exe` from [HORI](https://stores.horiusa.com/nsx-261/). The app reads it locally without executing it. Wait for **Updater verified**.
+3. Remove the batteries and disconnect headphones. Find the [USB-C port](install.md#find-the-port) inside the battery compartment. Use a data cable.
+4. **Hold the PLAY button on the mouthpiece** as you plug in USB, then release it. Leave the pads clear. Look for **Update mode**. In UTM, assign **UACDemoV1.0** to Windows. Cancel any prompt to format a disk.
+
+Each time you need update mode again, unplug for two seconds and repeat step 4.
+
+## Back up and try Song Mode
+
+1. Click **Back up**. Keep USB connected while the app compares two full reads. Wait for **Backup verified**. Use **Show backups** to locate the private copy. It contains whatever firmware is currently installed.
+2. Leave the app open. Reconnect in update mode and click **Try now**. This runs from RAM until unplugged.
+3. Set **Free** and tap one pad to hear a song. Press the mouthpiece button to stop it. In **Auto**, select **Ocarina USB-MIDI** as your DAW input and play a note. In UTM, the MIDI device may reconnect to the host instead of Windows.
+
+To end the trial, unplug and reconnect without pressing PLAY.
+
+## Install permanently
+
+**A failed write can prevent startup.** Read the [recovery instructions](recovery.md#return-to-hori-firmware) first. Keep the computer on stable power, disable sleep and leave the cable connected during the write.
+
+1. After a successful trial, reconnect in update mode. If you closed the app, select the updater, make a fresh backup and reconnect in update mode again.
+2. With a matching 0.77 backup, click **Install…** and confirm **Install Song Mode**. The app compares the device with the backup again before writing.
+3. Wait for **Flash verified**. Reconnect normally without holding PLAY and [check both switch positions](recovery.md#check-playback).
+
+## Restore HORI 0.77
+
+Select the same official updater. Connect in update mode, click **Back up** and wait for verification. This time the backup should contain the installed Song Mode firmware. Reconnect in update mode, click **Restore…** and confirm **Restore HORI 0.77**. After **Flash verified**, reconnect without PLAY. Check for **HORI ocarina** and test the original gamepad in Ocarina Hero.
+
+Restore uses the verified 0.77 application from the updater. It does not write a raw backup file.
+
+## Troubleshooting
+
+| Symptom | What to check |
 | --- | --- |
-| `sdk-midi/build/probe.bin` | Permanent application, entry `0x04000100` |
-| `sdk-midi/build-ram/probe.bin` | Temporary test only. Never flash this file. |
-| Raw backup, stock `app.bin` or a vendor `.fw` | Keep separate from the custom application. |
-
-The commands below are pinned to the tested **9,528-byte** Song Mode image from [commit 1094be9](https://github.com/antiero/Ocarina-Hero/commit/1094be9ad52eaaff127e319a2346cb5749b7e067). A different hash means a different build. Stop and check the files instead of substituting a new hash just to pass the check.
-
-Create a private folder on Windows. Copy the flash application into it as `song-mode.bin`, plus [flash-from-share.ps1](../tools/flash-from-share.ps1) from the repository. Put your matching vendor kit in the `isd` subfolder. The script uses the following layout.
-
-```text
-C:\OcarinaSource\
-    flash-from-share.ps1
-    song-mode.bin
-    isd\
-        isd_download.exe
-        uc03loader.bin
-        usbboot.bin
-        uboot.boot
-        ota.bin
-        dir_eq
-        chipkey.key
-        isd_config.ini
-```
-
-Use the complete kit from the same device profile. The script verifies the application hash but cannot establish the origin or compatibility of the vendor files. Keep the source directory separate from the working copy at `C:\OcarinaWork`.
-
-## Check the application in Windows PowerShell
-
-Run this first with the ocarina disconnected. It checks the files without starting the installer.
-
-```powershell
-$ErrorActionPreference = 'Stop'
-Set-Location C:\OcarinaSource
-$expected = 'e7d8539aa2c1db6fff170c0b82c72c493318327969db2bf79ebf949444122e52'
-$files = 'isd_download.exe','uc03loader.bin','usbboot.bin','uboot.boot','ota.bin','dir_eq','chipkey.key','isd_config.ini'
-foreach ($file in $files) {
-    if (!(Test-Path -LiteralPath ".\isd\$file" -PathType Leaf)) { throw "Missing $file" }
-}
-if ((Get-FileHash .\song-mode.bin -Algorithm SHA256).Hash -ne $expected) { throw 'Wrong firmware image' }
-```
-
-If PowerShell shows an error, resolve it before connecting. Review the script before running it. It copies the kit to the local working directory, checks the copied application and calls the vendor writer.
-
-## Write the firmware
-
-1. Keep the same PowerShell window open. Disconnect other update devices and close any HORI updater or Mac USB tools.
-2. Hold the **PLAY button on the mouthpiece**, connect USB and release PLAY. In UTM, attach **UACDemoV1.0** to Windows. If Windows asks to format a disk, cancel.
-3. Run the following command promptly while the device is still in update mode. **It starts the write immediately.**
-
-```powershell
-.\flash-from-share.ps1 -Image .\song-mode.bin -ExpectedSha256 $expected -Share C:\OcarinaSource -Local C:\OcarinaWork
-```
-
-4. Leave USB connected until the command exits. The script may display the vendor output only after the writer finishes. Look for `Online flash id: 856013` and **`Download completed.`** with no script error. A copied file or a progress line alone does not confirm success.
-5. After confirmed completion, unplug and reconnect **without PLAY**. In UTM, return the MIDI device to the Mac if that is where you play. [Check playback](recovery.md#check-playback).
-
-If completion is missing, keep the output and any `flash-*.log` under `C:\OcarinaWork\isd`. [Check the failure stage](recovery.md#troubleshooting) before any retry.
+| Updater rejected | Select the original 0.77 EXE. The Mac ZIP is only for building the app. |
+| Back up or Try now unavailable | Reconnect holding the mouthpiece button. Check for Update mode and give the VM the USB device if needed. |
+| Install or Restore unavailable | Verify the updater and make a fresh backup in this session. Reconnect in update mode. The available action depends on the backup. |
+| Unsupported layout | Older [vendor-kit installations](windows-vendor-kit.md) used a different layout. See [official recovery](recovery.md#return-to-hori-firmware). |
+| Write error or no verification | Keep USB connected while the app is busy. Record the error, keep your backup and check [recovery](recovery.md) before retrying. |
