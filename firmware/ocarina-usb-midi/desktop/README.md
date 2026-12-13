@@ -25,53 +25,50 @@ Confirm the operation and leave USB connected until flash verification completes
 
 ## Build from source
 
-Use Python 3.12 with a virtual environment on the target OS. Install dependencies with `python -m pip install -r requirements.txt`. From this directory set the following environment variables.
+Use Python 3.12 on the target OS. Clone this branch and run the commands below from `firmware/ocarina-usb-midi/desktop`. Keep the sibling `tools` and `macos` directories in place. Save these two files in Downloads.
 
-- `HORI_UPDATER` points to the original 0.77 EXE.
-- `OCARINA_RESOURCES` points to the [maintainer build](../macos/README.md#build-the-preview) resource directory, defaulting to `../macos/build/resources`. It contains `ram.template`, `flash.template`, `Jieli-LICENSE.txt` and `uc03loader.bin`. No personal backups or device keys belong here.
+- [Ocarina MIDI 0.2.1 ZIP](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.2.1/Ocarina-MIDI-0.2.1-macOS-arm64.zip) — keep it zipped. The preparation script checks the archive SHA-256 and extracts only two firmware templates, the UC03 reader and its licence. No Mac is required.
+- [HORI 0.77](https://stores.horiusa.com/nsx-261/firmware/) — click **Download Firmware** and save `NSX-261 update_V077.exe`. The script reads this file locally to check both reconstructed images.
 
-The repository alone does not supply those binaries. When working from an extracted Linux preview, use its `_internal` directory as the resource source. The reader is inside `isd` in that case.
+Neither download is executed. This builds the desktop application using existing firmware resources. Recompiling the device firmware itself requires the [firmware toolchain](../guides/mac.md#what-you-need). Stop if any step fails.
 
-```sh
-python prep.py
-python -m unittest -v
-python app.py
-python pack.py
+### Windows build
+
+Use PowerShell with Python 3.12 x64 and the Python launcher installed.
+
+```powershell
+$env:HORI_UPDATER = "$HOME\Downloads\NSX-261 update_V077.exe"
+$archive = "$HOME\Downloads\Ocarina-MIDI-0.2.1-macOS-arm64.zip"
+py -3.12 -m venv build\env
+$python = ".\build\env\Scripts\python.exe"
+& $python -m pip install -r requirements.txt
+& $python prep.py --release $archive
+& $python -m unittest -v
+& $python pack.py
 ```
 
-On Windows the output is `build/dist/Ocarina-MIDI.exe`. On Linux it is `build/dist/Ocarina-MIDI/`. The optional Dockerfile sets up a headless Linux build environment. For an offline smoke check, run the executable with `--self-test` followed by the quoted updater path in a writable working directory. It verifies both firmware builds, enumerates devices and renders `preview.png` without uploading or writing firmware.
+Run `build\dist\Ocarina-MIDI.exe` from a local folder. Windows asks for administrator permission to access the USB storage driver. The EXE is unsigned.
 
-### Linux build example
+### Linux build
 
-Run these commands in the desktop directory. Replace both paths with local copies. The Linux packages were built on Debian 13 with Python 3.12. For a desktop build install the Qt platform dependencies listed in the Dockerfile, including libusb, before running the app.
+Build on the target CPU architecture. The x86-64 and ARM64 packages were tested on Debian 13 under X11 in containers. Install the [Qt runtime dependencies](Dockerfile), including libusb 1.0. For a headless build set `QT_QPA_PLATFORM=offscreen` for tests only.
 
 ```sh
 export HORI_UPDATER="$HOME/Downloads/NSX-261 update_V077.exe"
-export OCARINA_RESOURCES="$HOME/Downloads/Ocarina-MIDI/_internal"
+archive="$HOME/Downloads/Ocarina-MIDI-0.2.1-macOS-arm64.zip"
 python3.12 -m venv build/env
 . build/env/bin/activate
 python -m pip install -r requirements.txt
-python prep.py
+python prep.py --release "$archive"
 python -m unittest -v
 python pack.py
 build/dist/Ocarina-MIDI/Ocarina-MIDI --self-test "$HORI_UPDATER"
 ```
 
-The self-test reads the updater and saves a window preview. It does not test physical USB access. The Linux archives were tested under X11 in containers. Use the build that matches your CPU, x86-64 or ARM64.
+Keep the entire `build/dist/Ocarina-MIDI/` directory together. Run its `Ocarina-MIDI` executable without arguments to open the app.
 
-### Windows build example
+### Verification and local resources
 
-From this directory in PowerShell, with Python 3.12 x64 installed and the maintainer resources available, run
+On either platform, `--self-test` followed by the quoted HORI updater path checks the images, enumerates devices and saves `preview.png` in the working directory. It does not upload or write firmware.
 
-```powershell
-$env:HORI_UPDATER = "$HOME\Downloads\NSX-261 update_V077.exe"
-$env:OCARINA_RESOURCES = "C:\OcarinaResources"
-py -3.12 -m venv build\env
-$python = ".\build\env\Scripts\python.exe"
-& $python -m pip install -r requirements.txt
-& $python prep.py
-& $python -m unittest -v
-& $python pack.py
-```
-
-The packaged EXE requires elevation for disk class access. Build in a private workspace and avoid shared writable installation directories. Never upload private backups, chip keys or the original updater with the application.
+Maintainers can omit `--release` and point `OCARINA_RESOURCES` at a local resource directory (default `../macos/build/resources`) or an extracted Linux preview’s `_internal` folder. It must contain `ram.template`, `flash.template`, `Jieli-LICENSE.txt` and `uc03loader.bin` (also accepted under `isd/`). Keep backups, keys and the original updater out of source control.

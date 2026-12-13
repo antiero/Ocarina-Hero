@@ -9,7 +9,7 @@ Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, ch
 | What you want to do | Guide |
 | --- | --- |
 | Use Ocarina Hero with the original firmware | [Connect over WebHID](../../README.md#connecting-the-ocarina) |
-| Build the Windows or Linux preview | [Qt desktop guide](desktop/README.md) |
+| Build the Windows or Linux preview | [Qt desktop guide](desktop/README.md#build-from-source) |
 | Try the native Mac preview | [Ocarina MIDI for Apple silicon](macos/README.md) |
 | Back up and try the new firmware until unplugged | [Mac setup and temporary test](guides/mac.md) |
 | Install Song Mode or restore 0.77 on Apple silicon | [Mac installation and restore](macos/README.md#experimental-permanent-installation-and-restore) |
