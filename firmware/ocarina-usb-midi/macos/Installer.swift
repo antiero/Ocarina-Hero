@@ -203,8 +203,8 @@ struct Setup: View {
             header.padding(.horizontal, 24).padding(.top, 20)
             Divider()
             if !firmware {
-                if synth.values.count == 12 {
-                    SoundPanel(synth: synth).disabled(synth.saving)
+                if let panel = SoundPanel(synth: synth) {
+                    panel.disabled(synth.saving)
                 } else {
                     Spacer()
                     VStack(spacing: 18) {

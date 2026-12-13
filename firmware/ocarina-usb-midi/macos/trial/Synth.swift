@@ -8,6 +8,7 @@ final class Synth {
     private var input: MIDIPortRef = 0
     private var output: MIDIPortRef = 0
     private var destination: MIDIEndpointRef = 0
+    private var session = UUID()
     private var bytes: [UInt8] = []
     private var timeout: Task<Void,Never>?
     var values: [Int] = []
@@ -40,6 +41,7 @@ final class Synth {
     }
 
     func close() {
+        session = UUID()
         timeout?.cancel()
         if client != 0 { MIDIClientDispose(client) }
         client = 0
@@ -60,10 +62,14 @@ final class Synth {
             status = "Connect one Ocarina USB-MIDI."
             return
         }
+        let activeSession = session
         let receive: MIDIReadBlock = { [weak self] list, _ in
             for packet in list.unsafeSequence() {
                 let data = Array(packet.bytes())
-                Task { @MainActor in self?.receive(data) }
+                Task { @MainActor in
+                    guard let self, self.session == activeSession else { return }
+                    self.receive(data)
+                }
             }
         }
         guard MIDIClientCreateWithBlock("Ocarina Synth" as CFString, &client, nil)==0,

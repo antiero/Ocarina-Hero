@@ -24,6 +24,16 @@ struct Patch: Codable, Equatable {
 
 struct SoundPanel: View {
     let synth: Synth
+    // SwiftUI can redraw outgoing controls after close() clears the live sound.
+    let values: [Int]
+
+    init?(synth: Synth) {
+        let snapshot = synth.values
+        guard snapshot.count == Synth.limits.count else { return nil }
+        self.synth = synth
+        values = snapshot
+    }
+
     @AppStorage("oh.synth.v2") private var library = Data()
     @State private var naming = false
     @State private var name = ""
@@ -32,7 +42,7 @@ struct SoundPanel: View {
                           "Decay","Sustain","Vibrato rate","Depth","Transpose","Fine tune"]
     private let waves = ["Blend","Sine","Triangle","Square","Saw"]
     private var saved: [Patch] { Patch.read(library).filter { $0.valid } }
-    private var current: Patch? { (saved + Patch.factory).first { $0.values == synth.values } }
+    private var current: Patch? { (saved + Patch.factory).first { $0.values == values } }
 
     private func store(_ patch: Patch) {
         guard patch.valid else { problem = true; return }
@@ -54,7 +64,7 @@ struct SoundPanel: View {
     }
 
     private func export() {
-        let patch = current ?? Patch(name: "My sound", values: synth.values)
+        let patch = current ?? Patch(name: "My sound", values: values)
         let dialog = NSSavePanel()
         dialog.allowedContentTypes = [.json]
         dialog.nameFieldStringValue = "Ocarina sound.json"
@@ -86,7 +96,7 @@ struct SoundPanel: View {
                     Text("Waveform")
                     Spacer()
                     Picker("Waveform",selection: Binding(get: {
-                        synth.values.indices.contains(5) ? synth.values[5] : 0
+                        values[5]
                     },set: { synth.send(1,5,$0) })) {
                         ForEach(waves.indices,id: \.self) { Text(waves[$0]).tag($0) }
                     }.labelsHidden().frame(width: 120)
@@ -96,16 +106,16 @@ struct SoundPanel: View {
                     HStack {
                         Text(labels[i])
                         Spacer()
-                        Text(display(i,synth.values[i])).monospacedDigit().foregroundStyle(studioGold)
+                        Text(display(i,values[i])).monospacedDigit().foregroundStyle(studioGold)
                     }
                     Slider(value: Binding(get: {
-                        synth.values.indices.contains(i) ? Double(synth.values[i]) : 0
+                        Double(values[i])
                     },set: { synth.send(1,i,Int($0.rounded())) }), in: 0...Double(Synth.limits[i]))
                         .accessibilityLabel(labels[i])
-                        .accessibilityValue(display(i,synth.values[i]))
+                        .accessibilityValue(display(i,values[i]))
                 }.frame(height: 39)
-                .disabled((i==1 || i==2) && synth.values[5] != 0)
-                .opacity((i==1 || i==2) && synth.values[5] != 0 ? 0.4 : 1)
+                .disabled((i==1 || i==2) && values[5] != 0)
+                .opacity((i==1 || i==2) && values[5] != 0 ? 0.4 : 1)
             }
         }
     }
@@ -174,7 +184,7 @@ struct SoundPanel: View {
                         Button { export() } label: { Image(systemName:"square.and.arrow.up") }
                             .accessibilityLabel("Export preset").help("Export preset")
                     }
-                    SoundGraph(values:synth.values)
+                    SoundGraph(values:values)
                     controls
                 }.padding(.horizontal,30).frame(maxWidth:.infinity)
             }
@@ -192,7 +202,7 @@ struct SoundPanel: View {
         .alert("Save preset",isPresented:$naming) {
             TextField("Name",text:$name)
             Button("Cancel",role:.cancel) {}
-            Button("Save") { store(Patch(name:name,values:synth.values)) }
+            Button("Save") { store(Patch(name:name,values:values)) }
         } message: { Text("A matching name replaces your saved preset on this Mac.") }
         .alert("Couldn’t save or read the preset.",isPresented:$problem) { Button("OK") {} }
     }

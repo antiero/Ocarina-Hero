@@ -14,8 +14,8 @@ struct SynthTrial: View {
                 Spacer()
                 Text("RAM trial 3").foregroundStyle(.secondary)
             }
-            if synth.values.count == Synth.limits.count {
-                SoundPanel(synth: synth).disabled(synth.saving)
+            if let panel = SoundPanel(synth: synth) {
+                panel.disabled(synth.saving)
             } else {
                 Text("Hold PLAY while connecting USB, then release it. The trial lasts until you unplug.")
                     .fixedSize(horizontal: false, vertical: true)
