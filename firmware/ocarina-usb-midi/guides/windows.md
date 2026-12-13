@@ -17,7 +17,7 @@ The tested setup used Windows in UTM on a Mac. A Windows-only backup and tempora
 ### Export the application from Ocarina MIDI
 
 1. On an Apple silicon Mac running macOS 14 or later, open [Ocarina MIDI 0.2.1](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1).
-2. Click **Choose updater…** and select `NSX-261 update_V077.exe` from [HORI](https://hori.jp/topics-/update/nsx-261/). The app reads it locally without running it.
+2. Click **Choose updater…** and select `NSX-261 update_V077.exe` from [HORI](https://stores.horiusa.com/nsx-261/firmware/). The app reads it locally without running it.
 3. Once verified, open **More options (…) → Export Windows install image…**. Save `song-mode.bin` and transfer it to Windows. This is the application only. You still need the vendor files below.
 
 If you already have the matching permanent application from a trusted builder, go to [Set up the Windows folder](#set-up-the-windows-folder). Verify its hash before use.

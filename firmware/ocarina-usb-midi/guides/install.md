@@ -13,7 +13,7 @@ Custom firmware gives you a direct USB MIDI input for a DAW and sound from the o
 
 The custom firmware has been tested on one **HORI Electric Ocarina of Time NSX-261** with HORI 0.77 as the starting point.
 
-- **Apple silicon, macOS 14 or later** — [Download Ocarina MIDI](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) and follow the [Mac guide](../macos/README.md). The app reads [HORI’s 0.77 updater](https://hori.jp/topics-/update/nsx-261/) locally. You can back up, try Song Mode until unplugged, install permanently or restore a compatible Mac installation.
+- **Apple silicon, macOS 14 or later** — [Download Ocarina MIDI](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) and follow the [Mac guide](../macos/README.md). The app reads [HORI’s 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/) locally. You can back up, try Song Mode until unplugged, install permanently or restore a compatible Mac installation.
 - **Windows** — [Check the Windows prerequisites](windows.md) first. The vendor writer, device-specific files and key are separate. The tested workflow used a Mac for backup and temporary testing, then Windows in UTM for the write.
 - **Building from source** — See the [Mac build inputs](mac.md#what-you-need). The repository alone does not contain the SDK objects or stock application.
 
