@@ -142,8 +142,8 @@
 				/>
 			</label>
 			<p class="tip">
-				<a class="mac-download" href="https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3"
-					target="_blank" rel="noopener noreferrer">Download Ocarina MIDI for Mac ↗</a><br />
+				<a class="mac-download" href="https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.0"
+					target="_blank" rel="noopener noreferrer">Download Ocarina MIDI 0.3.0 for Mac ↗</a><br />
 				Optional firmware for NSX-261 · Apple silicon · macOS 14+
 			</p>
 		</section>

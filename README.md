@@ -6,7 +6,7 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 
 ![Ocarina Hero playing D5 on the 12-hole fingering](docs/screenshots/play.jpg)
 
-**[Ocarina Synth 0.3.0](firmware/ocarina-usb-midi/guides/synth.md)** · Experimental Mac source build with live SysEx editing, a preset library, Studio view and an interactive ADSR display. The 0.2.3 download does not include these features.
+**[Ocarina Synth 0.3.0](firmware/ocarina-usb-midi/guides/synth.md)** · Mac preview with live SysEx editing, a preset library, Studio view and an interactive ADSR display. Windows and Linux builds remain on 0.2.3.
 
 > Requires a **Chromium-based desktop browser** (Chrome, Edge, Opera, Brave) with **WebHID + Web MIDI** support.
 
@@ -25,7 +25,7 @@ A browser-based practice guide, songbook and live performance tool for the **HOR
 
 The [custom USB-MIDI firmware](firmware/ocarina-usb-midi/README.md) lets the NSX-261 play through its own speaker on USB power and send notes directly to a DAW. The ocarina icon selects free play (Zelda 5). With the music note selected, hold one pad and press PLAY to start one of twelve songs.
 
-[Windows Qt setup](firmware/ocarina-usb-midi/guides/windows.md) · [Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) · [Linux build](firmware/ocarina-usb-midi/desktop/README.md#linux-build) · [Recovery](firmware/ocarina-usb-midi/guides/recovery.md)
+[Windows Qt setup](firmware/ocarina-usb-midi/guides/windows.md) · [Mac preview 0.3.0](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.0) · [Linux build](firmware/ocarina-usb-midi/desktop/README.md#linux-build) · [Recovery](firmware/ocarina-usb-midi/guides/recovery.md)
 
 Windows users can build the Qt app from public downloads. The Windows EXE is unsigned and has not been published yet. The Mac and Windows apps were tested on one NSX-261. Linux USB access still needs hardware testing.
 

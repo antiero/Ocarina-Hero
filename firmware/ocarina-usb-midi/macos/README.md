@@ -2,6 +2,10 @@
 
 Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try the [synth engine](../guides/synth.md) over USB. **Try Synth 0.3.0** lasts until unplugged. **Install Synth 0.3.0** and **Restore HORI 0.77** change flash memory permanently.
 
+[Download Ocarina MIDI 0.3.0 for Mac](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.3.0/Ocarina-MIDI-0.3.0-macOS-arm64.zip) · [Synth controls and presets](../guides/synth.md)
+
+This version fixes a crash when disconnecting USB with the sound editor open. After reconnecting, the app reads the instrument again. Save a local preset before unplugging to keep live edits. Device saving requires an existing compatible preset record and is unavailable on fresh installations.
+
 ## Try it
 
 1. Open **Ocarina MIDI → Firmware**. The packaged app includes its USB tools. You don't need Terminal, Python, Homebrew or Windows to try it.
@@ -50,4 +54,4 @@ Review redistribution rights for the SDK components and song content, the privil
 
 ## Updating from 0.2.1
 
-Use the previous 0.2.3 installer to back up the installed firmware. If that app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](../guides/recovery.md).
+Use the [previous 0.2.3 installer](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.3) to back up the installed firmware. If that app offers **Restore HORI 0.77**, restore it first and wait for verification. Reconnect in update mode and make a fresh backup of 0.77 before installing 0.2.3. Keep both backups private. For older vendor-kit installations, follow the [recovery guide](../guides/recovery.md).
