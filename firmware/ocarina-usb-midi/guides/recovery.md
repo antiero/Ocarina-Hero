@@ -19,19 +19,19 @@ After a **temporary test**, leave USB connected. After a **permanent install**, 
 | The Mac says access denied or finds zero bootloaders | Let any running operation finish. Keep UACDemo on macOS for backup and RAM tests. Use the documented `sudo` command with the virtual environment’s Python. |
 | The device returned to MIDI before the tool started | If no write began, prepare the command first and reconnect holding PLAY. Release it and run the command promptly. |
 | Backup reports a helper or flash ID mismatch | Stop. Check the model and original helper. Keep the validation checks intact. |
-| Windows reports a missing file such as `ota.bin` | Check the [vendor folder](windows.md#prepare-the-files). If the error occurred before writing, correct the missing input before retrying. |
+| The legacy vendor script reports a missing file such as `ota.bin` | Check the [vendor folder](windows-vendor-kit.md#prepare-the-files). If the error occurred before writing, correct the missing input before retrying. |
 | The writer reports an error or never confirms completion | If still running, leave the cable connected. Once it exits, retain the log. If sector writing started, treat the device state as unknown. Avoid repeated blind writes. |
 | The Mac sees only UACDemo after a successful write | Release PLAY and reconnect normally. Check whether the VM still owns the USB device. |
 | MIDI appears but songs do not start | Select Free with all pads open, then tap just one pad. A connected app may have overridden the mode. Move the switch to Auto and back to Free. |
-| The original gamepad appears after reconnecting | This is expected after a RAM test. For a permanent install, check the Windows completion log. |
+| The original gamepad appears after reconnecting | This is expected after a RAM test. For a permanent install, check for **Flash verified** in the Qt app or the completion log for the legacy writer. |
 
 ## Return to HORI firmware
 
-If you installed Song Mode using the Mac app on a supported 0.77 device, follow [Restore HORI 0.77](../macos/README.md#experimental-permanent-installation-and-restore). For an earlier Windows installation or an unsupported layout, use the official Windows procedure below.
+**After a temporary trial**, unplug and reconnect normally to run the previously installed firmware.
 
-**After a RAM test**, unplug and reconnect normally. This restores whatever was installed before the test.
+**After a compatible permanent installation**, use [Restore HORI 0.77 in the Windows Qt app](windows.md#restore-hori-077) or [the Mac app](../macos/README.md#experimental-permanent-installation-and-restore). Make a fresh backup of the current device first. Neither app writes raw backup files.
 
-**After a permanent installation**, the project has no one-click undo or raw backup restore command. If the device still enters update mode, HORI’s Windows updater is the recovery option to try. HORI documents the stock update procedure. Recovery from every custom or interrupted installation has not been verified.
+**For an older vendor-kit installation or an unsupported layout**, use HORI’s official Windows procedure if the instrument still enters update mode. Recovery after an interrupted write has not been verified.
 
 1. On Windows 10 or 11, get the official updater from [HORI’s NSX-261 update page](https://stores.horiusa.com/nsx-261/firmware/). Read the current instructions and confirm the model before continuing.
 2. Close the custom tools. Open the official updater, hold PLAY while connecting USB, then release it. Give Windows access to **UACDemoV1.0**.

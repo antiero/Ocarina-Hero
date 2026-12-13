@@ -8,6 +8,8 @@ The x64 executable was built and tested in a Windows 11 VM on Apple silicon with
 
 ## Use the preview
 
+For a Windows walkthrough, see [Build, install and restore on Windows](../guides/windows.md).
+
 1. **Windows 11** — Copy the portable `Ocarina-MIDI.exe` to a local folder. It asks for administrator access to talk to the USB storage driver. This development build is unsigned. Only run a trusted copy. No separate Python installation or vendor flashing kit is needed for the packaged app.
 2. **Linux** — Extract the archive matching your CPU, keep the folder together and run `./Ocarina-MIDI/Ocarina-MIDI`. Use a desktop session with libusb 1.0 and USB device permissions. USB operations on Linux have not been tested on hardware. Avoid permanent changes on Linux at this stage.
 3. Get [HORI’s original NSX-261 update_V077.exe](https://stores.horiusa.com/nsx-261/firmware/). Use **Download Firmware** on the English page and save the EXE from Google Drive. Click **Choose updater** and select the file. The app checks its SHA-256 locally and reads the necessary tables without executing the updater.
@@ -25,7 +27,7 @@ Confirm the operation and leave USB connected until flash verification completes
 
 ## Build from source
 
-Use Python 3.12 on the target OS. Clone this branch and run the commands below from `firmware/ocarina-usb-midi/desktop`. Keep the sibling `tools` and `macos` directories in place. Save these two files in Downloads.
+Use Python 3.12 on the target OS. Clone the repository and run the commands below from `firmware/ocarina-usb-midi/desktop`. Keep the sibling `tools` and `macos` directories in place. Save these two files in Downloads.
 
 - [Ocarina MIDI 0.2.1 ZIP](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.2.1/Ocarina-MIDI-0.2.1-macOS-arm64.zip) — keep it zipped. The preparation script checks the archive SHA-256 and extracts only two firmware templates, the UC03 reader and its licence. No Mac is required.
 - [HORI 0.77](https://stores.horiusa.com/nsx-261/firmware/) — click **Download Firmware** and save `NSX-261 update_V077.exe`. The script reads this file locally to check both reconstructed images.
@@ -34,20 +36,7 @@ Neither download is executed. This builds the desktop application using existing
 
 ### Windows build
 
-Use PowerShell with Python 3.12 x64 and the Python launcher installed.
-
-```powershell
-$env:HORI_UPDATER = "$HOME\Downloads\NSX-261 update_V077.exe"
-$archive = "$HOME\Downloads\Ocarina-MIDI-0.2.1-macOS-arm64.zip"
-py -3.12 -m venv build\env
-$python = ".\build\env\Scripts\python.exe"
-& $python -m pip install -r requirements.txt
-& $python prep.py --release $archive
-& $python -m unittest -v
-& $python pack.py
-```
-
-Run `build\dist\Ocarina-MIDI.exe` from a local folder. Windows asks for administrator permission to access the USB storage driver. The EXE is unsigned.
+Follow the [Windows PowerShell build steps](../guides/windows.md#get-the-app) from the repository root. The output is `build\dist\Ocarina-MIDI.exe` under the desktop directory.
 
 ### Linux build
 

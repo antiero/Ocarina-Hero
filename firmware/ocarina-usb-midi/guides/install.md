@@ -11,12 +11,15 @@ Custom firmware gives you a direct USB MIDI input for a DAW and sound from the o
 
 ## Can I install it today?
 
-The source is available. There is no public download containing everything needed to install it. The tested setup used one **HORI Electric Ocarina of Time NSX-261**, HORI firmware 0.77 as the reference, an Apple silicon Mac and Windows in UTM.
+Use the guide for your computer. The hardware tests used one NSX-261 running HORI 0.77.
 
-- **With a local [Mac preview](../macos/README.md)**, use the official 0.77 updater to try Song Mode until unplugged. The experimental Mac writer supports only the verified 0.77 layout and its matching Mac installation. See [Mac installation and restore](../macos/README.md#experimental-permanent-installation-and-restore).
-- **For a temporary test from Terminal**, you need the [Mac build inputs](mac.md#what-you-need) or a matching RAM build and manifest from a trusted builder. Turning off USB power ends the test.
-- **For a Windows install**, you also need the [Windows vendor kit](windows.md#prepare-the-files), the separate flash build and a verified backup. A Windows-only backup workflow has not been tested here.
-- **If you only have this repository**, stop here. It omits proprietary SDK objects, the unpacked stock application, device keys and the Windows flashing tools. HORI’s [official updater](https://stores.horiusa.com/nsx-261/firmware/) installs HORI firmware. It cannot install the custom image.
+| Platform | How to start |
+| --- | --- |
+| Windows 11 | [Build and use Ocarina MIDI for Windows](windows.md). The Qt app handles backup, trial, installation and restore without a separate vendor kit. |
+| Apple silicon, macOS 14 or later | [Download the signed Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.2.1) and follow the [Mac app guide](../macos/README.md). |
+| Linux | [Build the Qt preview](../desktop/README.md#linux-build). Startup was tested on x86-64 and ARM64. Physical USB operations remain untested. |
+
+Both desktop apps read the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/) locally. Select it in the app and keep it for future restores.
 
 ## Find the port
 
@@ -38,8 +41,8 @@ Keep fingers off the touch pads during startup. If the computer offers to initia
 
 ## Installation order
 
-1. [Back up the device and try a temporary build on the Mac](mac.md). Stop here if you want to keep the original firmware.
-2. [Install from Windows](windows.md). Flashing replaces the installed application. A failed write can leave the instrument unable to start, even in update mode.
-3. [Check both modes after reconnecting](recovery.md). Read the recovery options **before** flashing. A saved backup alone does not guarantee recovery.
+1. Back up the instrument and try Song Mode temporarily. Unplug to end the trial.
+2. Before a permanent change, read the [recovery guide](recovery.md#return-to-hori-firmware). A failed write can prevent startup. A backup alone does not guarantee recovery.
+3. Follow the [Windows Qt](windows.md#install-permanently) or [Mac](../macos/README.md#experimental-permanent-installation-and-restore) instructions and [check both modes after reconnecting](recovery.md#check-playback).
 
-Keep vendor files, backups, generated images and keys private. Only use the files for your own matching device.
+Keep backups and generated firmware images private.
