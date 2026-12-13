@@ -2,18 +2,18 @@
 
 Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, choose **Ocarina USB-MIDI** as the track input. No browser or batteries are needed for this setup.
 
-**[Ocarina Synth 0.3.0](guides/synth.md)** · Mac preview with live SysEx editing, a preset library, Studio view and an interactive ADSR display. Windows and Linux builds remain on 0.2.3.
+**[Ocarina Synth 0.3.0](guides/synth.md)** · Mac preview with live SysEx editing, a preset library, Studio view and an interactive ADSR display. Ocarina Hero 0.3.1 for Mac uses the same Synth 0.3.0 firmware. Windows and Linux builds retain the 0.2.3 firmware.
 
 > **Before you install**
 >
-> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview 0.3.0](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.0) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.
+> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview 0.3.1](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.1) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.
 
 | What you want to do | Guide |
 | --- | --- |
 | Use Ocarina Hero with the original firmware | [Connect over WebHID](../../README.md#connecting-the-ocarina) |
 | Install or restore on Windows | [Windows Qt guide](guides/windows.md) |
 | Build the Windows or Linux preview | [Qt desktop guide](desktop/README.md#build-from-source) |
-| Try the native Mac preview | [Ocarina MIDI for Apple silicon](macos/README.md) |
+| Try the native Mac preview | [Ocarina Hero for Apple silicon](macos/README.md) |
 | Back up and try the new firmware until unplugged | [Mac setup and temporary test](guides/mac.md) |
 | Install Synth 0.3.0 or restore 0.77 on Apple silicon | [Mac installation and restore](macos/README.md#experimental-permanent-installation-and-restore) |
 | Use the older Windows vendor kit | [Legacy vendor instructions](guides/windows-vendor-kit.md) |

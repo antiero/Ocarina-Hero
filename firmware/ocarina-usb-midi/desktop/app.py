@@ -1,4 +1,4 @@
-"""Ocarina MIDI desktop preview for Windows and Linux."""
+"""Ocarina Hero desktop preview for Windows and Linux."""
 from pathlib import Path
 import os
 import sys
@@ -28,7 +28,7 @@ class Work(QThread):
         try:
             self.value = self.job(self.progress.emit)
         except PermissionError:
-            self.error = ("Run Ocarina MIDI as administrator." if os.name == "nt"
+            self.error = ("Run Ocarina Hero as administrator." if os.name == "nt"
                           else "Check your USB permissions and reconnect.")
         except Exception as error:
             self.error = str(error) or "USB operation interrupted."
@@ -69,7 +69,7 @@ def label(text, style=""):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Ocarina MIDI")
+        self.setWindowTitle("Ocarina Hero")
         self.setWindowIcon(QIcon(str(ICON)))
         self.setFixedWidth(520)
         self.job = self.ram = self.targets = self.saved = self.mode = None
@@ -99,7 +99,11 @@ class Window(QWidget):
         header.addWidget(logo)
         titles = QVBoxLayout()
         titles.setSpacing(2)
-        titles.addWidget(label("Ocarina MIDI","font-size:25px;font-weight:700;"))
+        wordmark = QLabel()
+        wordmark.setAccessibleName("Ocarina Hero")
+        wordmark.setPixmap(QPixmap(str(ICON.with_name("wordmark.png"))).scaledToWidth(192, Qt.SmoothTransformation))
+        wordmark.setStyleSheet("background:#24190a;border-radius:6px;padding:4px 10px;")
+        titles.addWidget(wordmark, 0, Qt.AlignLeft)
         self.status = label("", "color:#446288;")
         titles.addWidget(self.status)
         header.addLayout(titles,1)
@@ -293,7 +297,9 @@ class Window(QWidget):
 
 def main():
     app = QApplication(sys.argv)
+    # Keep backups and the single-instance lock shared with earlier versions.
     app.setApplicationName("Ocarina MIDI")
+    app.setApplicationDisplayName("Ocarina Hero")
     app.setStyle("Fusion")
     if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
         engine.prepare(sys.argv[2])
@@ -305,7 +311,7 @@ def main():
     folder.mkdir(parents=True,exist_ok=True)
     lock = QLockFile(str(folder/"session.lock"))
     if not lock.tryLock(0):
-        QMessageBox.information(None,"Ocarina MIDI","Ocarina MIDI is already running.")
+        QMessageBox.information(None,"Ocarina Hero","Ocarina Hero is already running.")
         return 1
     window = Window()
     window.show()

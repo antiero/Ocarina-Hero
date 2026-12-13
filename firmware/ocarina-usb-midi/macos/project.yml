@@ -1,9 +1,9 @@
-name: Ocarina MIDI
+name: Ocarina Hero
 options:
   deploymentTarget:
     macOS: "14.0"
 targets:
-  Ocarina MIDI:
+  Ocarina Hero:
     type: application
     platform: macOS
     sources:
@@ -13,6 +13,8 @@ targets:
       - trial/SoundPanel.swift
       - trial/Synth.swift
       - path: ../../../src/lib/engine/synth-presets.json
+        buildPhase: resources
+      - path: ../desktop/wordmark.png
         buildPhase: resources
       - USBAccess.c
       - path: ../../../static/usb-c-port.webp
@@ -24,8 +26,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: cc.ocarinahero.songmode
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: 6
+        MARKETING_VERSION: "0.3.1"
+        CURRENT_PROJECT_VERSION: 7
         INFOPLIST_FILE: Icon.plist
         ENABLE_HARDENED_RUNTIME: YES
         GENERATE_INFOPLIST_FILE: YES
@@ -44,9 +46,9 @@ targets:
         outputFiles:
           - "$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/device"
 schemes:
-  Ocarina MIDI:
+  Ocarina Hero:
     build:
       targets:
-        Ocarina MIDI: all
+        Ocarina Hero: all
     run:
       config: Debug

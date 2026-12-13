@@ -1,14 +1,16 @@
-# Ocarina MIDI for Mac
+# Ocarina Hero for Mac
 
 Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try the [synth engine](../guides/synth.md) over USB. **Try Synth 0.3.0** lasts until unplugged. **Install Synth 0.3.0** and **Restore HORI 0.77** change flash memory permanently.
 
-[Download Ocarina MIDI 0.3.0 for Mac](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.3.0/Ocarina-MIDI-0.3.0-macOS-arm64.zip) · [Synth controls and presets](../guides/synth.md)
+[Download Ocarina Hero 0.3.1 for Mac](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.3.1/Ocarina-Hero-0.3.1-macOS-arm64.zip) · [Synth controls and presets](../guides/synth.md)
 
-This version fixes a crash when disconnecting USB with the sound editor open. After reconnecting, the app reads the instrument again. Save a local preset before unplugging to keep live edits. Device saving requires an existing compatible preset record and is unavailable on fresh installations.
+**Upgrading from Ocarina MIDI 0.3.0?** Quit the old app and open Ocarina Hero 0.3.1. The bundle identifier, local presets and backup folder are unchanged. Your DAW still sees **Ocarina USB-MIDI**. If Synth 0.3.0 is already installed, skip the firmware steps. This update only changes the app.
+
+After reconnecting, the app reads the instrument again. Save a local preset before unplugging to keep live edits. Device saving requires an existing compatible preset record and is unavailable on fresh installations.
 
 ## Try it
 
-1. Open **Ocarina MIDI → Firmware**. The packaged app includes its USB tools. You don't need Terminal, Python, Homebrew or Windows to try it.
+1. Open **Ocarina Hero → Firmware**. The packaged app includes its USB tools. You don't need Terminal, Python, Homebrew or Windows to try it.
 2. Download the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/). Use **Choose updater** to select `NSX-261 update_V077.exe`. The app checks the file locally and reads the pad map and audio filter without running the EXE. Choose it again each time you launch the app.
 3. Remove the batteries, disconnect headphones and use a USB-C data cable. Switch power on. Hold the **PLAY button on the mouthpiece** while connecting, release it and keep the pads clear. Keep the USB device on the Mac if a VM asks.
 4. Choose **Back up**. Allow USB access and approve the macOS administrator prompt. Keep the cable connected until the two reads match. Use **Show in Finder** to locate the private backup in `~/Library/Application Support/Ocarina MIDI/Backups`. It contains whatever is installed now.

@@ -5,9 +5,9 @@ cd "$(dirname "$0")"
 : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to your notarytool Keychain profile}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-zip="$PWD/build/Ocarina MIDI Preview.zip"
+zip="$PWD/build/Ocarina Hero Preview.zip"
 ditto -x -k "$zip" "$tmp"
-app="$tmp/Ocarina MIDI.app"
+app="$tmp/Ocarina Hero.app"
 codesign --verify --deep --strict "$app"
 for item in "$app" "$app/Contents/Helpers/device"; do
     info=$(codesign -dvvv "$item" 2>&1)
@@ -16,12 +16,12 @@ for item in "$app" "$app/Contents/Helpers/device"; do
     grep -q '(runtime)' <<<"$info"
 done
 version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
-out="$PWD/build/Ocarina-MIDI-$version-macOS-arm64.zip"
+out="$PWD/build/Ocarina-Hero-$version-macOS-arm64.zip"
 xcrun notarytool submit "$zip" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$tmp/release.zip"
 ditto -x -k "$tmp/release.zip" "$tmp/check"
-final="$tmp/check/Ocarina MIDI.app"
+final="$tmp/check/Ocarina Hero.app"
 xcrun stapler validate "$final"
 codesign --verify --deep --strict "$final"
 spctl --assess --type execute --verbose=2 "$final"

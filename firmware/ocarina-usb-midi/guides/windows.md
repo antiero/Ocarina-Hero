@@ -1,4 +1,4 @@
-# Ocarina MIDI for Windows
+# Ocarina Hero for Windows
 
 Use the Qt app to back up a **HORI NSX-261**, try Song Mode over USB, install it permanently or restore HORI 0.77. If you just want to play [Ocarina Hero](https://ocarinahero.cc/) with the original gamepad controls, keep the stock firmware.
 
@@ -6,7 +6,7 @@ An earlier Windows x64 build was tested on one instrument in a Windows 11 VM. Re
 
 ## Get the app
 
-**Already have `Ocarina-MIDI.exe`?** Put it in a local folder and skip to [Connect the ocarina](#connect-the-ocarina). The packaged app needs no Python installation, separate Jieli kit or device key.
+**Already have `Ocarina-Hero.exe`?** Put it in a local folder and skip to [Connect the ocarina](#connect-the-ocarina). The packaged app needs no Python installation, separate Jieli kit or device key.
 
 **Building from GitHub?** The Windows source is on `main`. There is no published Windows EXE yet. You can build it entirely on Windows.
 
@@ -27,11 +27,11 @@ $python = ".\build\env\Scripts\python.exe"
 & $python pack.py
 ```
 
-Preparation checks the ZIP, reader and both firmware images. Expect seven passing tests before packaging. The output is **`build\dist\Ocarina-MIDI.exe`**. Building and testing do not change the ocarina.
+Preparation checks the ZIP, reader and both firmware images. Expect seven passing tests before packaging. The output is **`build\dist\Ocarina-Hero.exe`**. Building and testing do not change the ocarina.
 
 ## Connect the ocarina
 
-1. Open **Ocarina-MIDI.exe** and approve the administrator prompt for USB access.
+1. Open **Ocarina-Hero.exe** and approve the administrator prompt for USB access.
 2. Click **Choose updater…** and select the official `NSX-261 update_V077.exe` from [HORI](https://stores.horiusa.com/nsx-261/). The app reads it locally without executing it. Wait for **Updater verified**.
 3. Remove the batteries and disconnect headphones. Find the [USB-C port](install.md#find-the-port) inside the battery compartment. Use a data cable.
 4. **Hold the PLAY button on the mouthpiece** as you plug in USB, then release it. Leave the pads clear. Look for **Update mode**. In UTM, assign **UACDemoV1.0** to Windows. Cancel any prompt to format a disk.

@@ -1,6 +1,6 @@
 # Ocarina Synth 0.3.0
 
-The [0.3.0 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.0) brings the sound editor and firmware tools together in **Ocarina MIDI**. The synth runs on the NSX-261 and shapes the built-in speaker and headphone signal. Normal USB MIDI notes still go to your DAW. The 0.2.3 download and Qt installer provide Song Mode without the synth editor.
+The [0.3.1 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.1) brings the sound editor and firmware tools together in **Ocarina Hero**. The synth runs on the NSX-261 and shapes the built-in speaker and headphone signal. Normal USB MIDI notes still go to your DAW. The 0.2.3 download and Qt installer provide Song Mode without the synth editor.
 
 ## Play a sound
 
