@@ -4,7 +4,7 @@ Experimental PySide6 utility for the HORI Electric Ocarina of Time NSX-261. The 
 
 ## Compatibility
 
-The x64 executable was built and tested in a Windows 11 VM on Apple silicon with USB passthrough. The stock backup matched the Mac capture byte for byte. Temporary playback, permanent installation and playback after a normal reconnect worked on one NSX-261. In UTM the MIDI interface can reconnect to macOS. Native Windows MIDI detection and hardware access on Linux still need separate verification.
+The x64 executable was built and tested in a Windows 11 VM on Apple silicon with USB passthrough. The stock backup matched the Mac capture byte for byte. Temporary playback, permanent installation and playback after a normal reconnect worked on one NSX-261. The resulting full flash backup matched the Mac-installed Song Mode image byte for byte. After restoration the instrument reconnected as HORI HID. In UTM the MIDI interface can reconnect to macOS. Native Windows MIDI detection and hardware access on Linux still need separate verification.
 
 ## Use the preview
 
