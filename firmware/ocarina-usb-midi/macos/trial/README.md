@@ -40,3 +40,16 @@ USB MIDI cable 0, experimental ID 7D. Frame bytes in hex are `F0 7D 4F 48 03 com
 | 9 | Vibrato depth | 0–50 cents |
 | 10 | Transpose | 0–24, centred at 12 semitones |
 | 11 | Fine tune | 0–100, centred at 50 cents |
+
+
+USB Synth firmware with persistent Octave Split accepts command 6 with payload
+`00 00` (mirrored) or `00 01` (split). Command 0 with payload `00 01` opts
+into extended replies. Their final data byte keeps the original count or USB
+output mask in bits 0–4, sets bit 5 to advertise support, and uses bit 6 for
+the live split state. The ordinary query `00 00` restores the legacy reply.
+Send both queries in order to support older firmware.
+
+For **Save to Ocarina**, append the expected split state to the twelve sound
+values in command 5. Persistent firmware verifies the whole live sound and
+split before saving. The RAM preview reports the live split but disables device
+writes. Saving USB outputs preserves the previously saved split.

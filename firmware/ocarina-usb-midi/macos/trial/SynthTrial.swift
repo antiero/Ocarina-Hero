@@ -18,7 +18,7 @@ struct SynthTrial: View {
                         usbSwitch("USB MIDI", 0, "Send notes. Sound editing stays connected.")
                         usbSwitch("USB Audio", 1, "Send the synth to USB. The speaker stays on.")
                     }.toggleStyle(.switch).controlSize(.small)
-                } else if synth.supportsSplit {
+                } else if synth.storage == 8 || synth.storage == 9 {
                     Picker("Playing mode", selection: Binding(get: { synth.split }, set: { synth.setSplit($0) })) {
                         Text("Mirrored").tag(false)
                         Text("Octave Split").tag(true)
@@ -31,7 +31,7 @@ struct SynthTrial: View {
                 PortHelp()
             }.frame(height: 52).padding(.horizontal,22)
             Divider()
-            if synth.supportsSplit || synth.storage == 10, let panel = SoundPanel(synth: synth) {
+            if [8, 9, 10].contains(synth.storage), let panel = SoundPanel(synth: synth) {
                 panel.disabled(synth.saving)
             } else {
                 VStack(alignment:.leading,spacing:16) {

@@ -7,6 +7,8 @@
 	const header = [240,125,79,72,3];
 	let storage = $state(0);
 	let remaining = $state(0);
+	let supportsSplit = $state(false);
+	let split = $state(false);
 	let saving = $state(false);
 	const saveLabel = $derived(saving ? 'Saving…' : ['Storage unavailable','Saved on Ocarina',
 		'Save to Ocarina','','Storage full','Save unverified'][storage]);
@@ -62,9 +64,17 @@
 				const data = Array.from(event.data ?? []);
 				if (data.length !== 21 || data[20] !== 247 || ![...header,3].every((v,i) => data[i] === v)) return;
 				const next = data.slice(6,18);
-				if (next.some((v,i) => v > limits[i]) || ![0,1,2,4,5].includes(data[18]) || data[19]>15) return;
-				storage = data[18];
-				remaining = data[19];
+				const code = data[18];
+				const persistent = code >= 32 && code <= 95;
+				const hasSplit = (persistent || code === 10) && (data[19] & 32) !== 0;
+				const detail = hasSplit ? data[19] & 31 : data[19];
+				const nextStorage = persistent ? code & 7 : [8,9,10].includes(code) ? 0 : code;
+				if (next.some((v,i) => v > limits[i]) || ![0,1,2,4,5].includes(nextStorage) ||
+					detail > (code === 10 ? 3 : persistent ? 16 : 15)) return;
+				storage = nextStorage;
+				remaining = code === 10 ? 0 : detail;
+				supportsSplit = hasSplit || code === 8 || code === 9;
+				split = code === 9 || (hasSplit && (data[19] & 64) !== 0);
 				saving = false;
 				clearTimeout(timer);
 				busy = false;
@@ -75,6 +85,7 @@
 			};
 			await input.open();
 			send(0,0,0);
+			send(0,0,1);
 		} catch {
 			disconnect('Allow MIDI and SysEx access, then try again.');
 		}
@@ -84,10 +95,20 @@
 {#if values.length}
 	<fieldset disabled={saving}>
 		<SoundPanel {values} {limits} {send} />
+		{#if supportsSplit}
+			<label title="Lower the five left pads by one octave in Free Play.">
+				<input type="checkbox" checked={split} onchange={(event) => {
+					const enabled = event.currentTarget.checked;
+					event.currentTarget.checked = split;
+					send(6,0,Number(enabled));
+				}} />
+				Octave Split
+			</label>
+		{/if}
 	</fieldset>
 	<button disabled={saving || storage !== 2} onclick={() => {
 		saving = true;
-		send(5,...values);
+		send(5,...values,...(supportsSplit ? [Number(split)] : []));
 	}} title="Keep USB connected until verified">{saveLabel}</button>
 {:else}
 	<button disabled={busy} onclick={connect}>{busy ? 'Connecting…' : 'Connect synth'}</button>

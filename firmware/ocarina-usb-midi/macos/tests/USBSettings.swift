@@ -21,6 +21,12 @@ struct Patch {
             reply(UInt8(34 + 8*mask),15)
             precondition(model.usbMask == mask && !model.usbDirty && model.storage == 2)
         }
+        reply(42,112)
+        precondition(model.persistentUSB && model.supportsSplit && model.split && model.storage == 2 && model.remaining == 16)
+        reply(41,47)
+        precondition(model.supportsSplit && !model.split && model.remaining == 15)
+        reply(10,98)
+        precondition(model.supportsSplit && model.split && model.usbMask == 2 && model.remaining == 0)
         reply(65,0)
         precondition(!model.canSaveUSB && model.usbLabel == "Storage full")
         reply(69,0)
@@ -30,7 +36,7 @@ struct Patch {
         reply(2,9)
         precondition(!model.supportsUSB && model.storage == 2 && model.remaining == 9)
         model.close()
-        precondition(!model.supportsUSB && !model.usbDirty)
+        precondition(!model.supportsUSB && !model.usbDirty && !model.supportsSplit)
         print("Companion USB replies and save states passed")
     }
 }

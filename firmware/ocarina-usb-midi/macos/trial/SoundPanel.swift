@@ -197,7 +197,15 @@ struct SoundPanel: View {
                     Button("Export…",action:export)
                 } label: { Label("My Presets",systemImage:"folder") }.fixedSize()
                 Spacer()
-                if synth.supportsSplit || synth.storage == 10 {
+                if synth.hasOctaveSplit {
+                    Toggle("Octave Split", isOn: Binding(get: { synth.split }, set: { synth.setSplit($0) }))
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                        .help("Lower the five left pads by one octave in Free Play.")
+                        .accessibilityHint("Lowers the five left pads by one octave in Free Play.")
+                        .padding(.trailing, 12)
+                }
+                if synth.storage == 8 || synth.storage == 9 || synth.storage == 10 {
                     Label("RAM only",systemImage:"memorychip").foregroundStyle(.secondary)
                         .help("Device writes are disabled. Save Preset keeps a copy on this Mac.")
                 } else {

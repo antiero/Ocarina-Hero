@@ -19,10 +19,12 @@ TARGETS = {
 
 SYNTH_030 = TARGETS["install"]
 USB_PREVIOUS = "48e9d4a0b86b798e046f72f517a97ac1d8d5bd52205a516fd87c4c5643b7f87a"
-USB_TARGET = "3c658a92970855208cb05a225f09625ee9b2d6c88872a8a2a1d260cea6d3f505"
+USB_RELEASE_040 = "3c658a92970855208cb05a225f09625ee9b2d6c88872a8a2a1d260cea6d3f505"
+USB_SPLIT_PREVIEW = "4bd44f8d56a42d8072df1a4175e859b4710124fe4d25e731449cd342a3cc4246"
+USB_TARGET = "ad07ebda298a11e39a6924464d0fcdce156260d6e05649475f89ff8233f81df5"
 USB_REVISED = "5710896fca0783ced5f83377e75d0c9e21d91e516dc9d96cda8ede37c409ecc5"
-USB_RAM = ("2931ad8ad6c3c9bfa84fb822d0e6dc0804288b6bc6e2c8a39cbcef110144f6bf", 16876, 10056, 16182)
-USB_IMAGE = ("f3fdafa45753cefc8bb94e89dc2f8fef719da90cffb31572b2191613e573002a", 18636, 11836, 17938)
+USB_RAM = ("02ae1cd10c836b4f02e65399fa88fe976b8788dc2b3546c9755eedac82a6d604", 17024, 10204, 16330)
+USB_IMAGE = ("175be3e4e8d4d815f359a094511e73de62367b3fffa81959ed3188d8b06310e5", 18856, 12056, 18158)
 
 
 def use_usb_candidate():
@@ -48,7 +50,7 @@ def plan(before, action, target):
             digest(before[32:START]) != BOOT or digest(before[END:APP_END]) != TAIL):
         raise ValueError("Unsupported boot or application layout.")
     current = digest(before[START:END])
-    if current == TARGETS[action] or current not in (*TARGETS.values(), SONG_023, SYNTH_030, *((USB_PREVIOUS, USB_REVISED) if TARGETS["install"] == USB_TARGET else ())):
+    if current == TARGETS[action] or current not in (*TARGETS.values(), SONG_023, SYNTH_030, *((USB_PREVIOUS, USB_REVISED, USB_RELEASE_040, USB_SPLIT_PREVIEW) if TARGETS["install"] == USB_TARGET else ())):
         raise ValueError("Already installed or unsupported application.")
     return before[:START] + target + before[END:]
 

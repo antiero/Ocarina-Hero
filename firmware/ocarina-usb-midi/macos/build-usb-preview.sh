@@ -13,9 +13,9 @@ done
 xcodebuild -project "Ocarina Hero.xcodeproj" -scheme "Ocarina Hero" -configuration Release \
     -derivedDataPath "$PWD/build/USBPreview" OCARINA_PERSISTENT_USB=1 \
     OCARINA_SCRATCH="$OCARINA_SCRATCH" HORI_UPDATER="$HORI_UPDATER" \
-    MARKETING_VERSION=0.4.0 CURRENT_PROJECT_VERSION=8 OCARINA_SIGN_ID=- build
+    MARKETING_VERSION=0.4.1 CURRENT_PROJECT_VERSION=10 OCARINA_SIGN_ID=- build
 app="build/USBPreview/Build/Products/Release/Ocarina Hero.app"
-zip="build/Ocarina-Hero-0.4.0-preview-macOS-arm64.zip"
+zip="build/Ocarina-Hero-0.4.1-preview-macOS-arm64.zip"
 codesign --verify --deep --strict "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 folder=$(mktemp -d)

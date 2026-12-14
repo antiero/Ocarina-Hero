@@ -44,11 +44,13 @@ final class Synth {
         send(7, index, enabled ? 1 : 0)
     }
 
-    var supportsSplit: Bool { storage == 8 || storage == 9 }
-    var split: Bool { storage == 9 }
+    var hasOctaveSplit = false
+    var octaveSplit = false
+    var supportsSplit: Bool { hasOctaveSplit || storage == 8 || storage == 9 }
+    var split: Bool { octaveSplit || storage == 9 }
 
     func setSplit(_ enabled: Bool) {
-        guard supportsSplit else { return }
+        guard supportsSplit, !saving else { return }
         send(6, 0, enabled ? 1 : 0)
     }
 
@@ -66,7 +68,9 @@ final class Synth {
     func saveToOcarina() {
         guard !saving, storage == 2, values.count == 12 else { return }
         saving = true
-        transmit([5] + values.map(UInt8.init))
+        var payload = [UInt8(5)] + values.map(UInt8.init)
+        if persistentUSB && hasOctaveSplit { payload.append(split ? 1 : 0) }
+        transmit(payload)
     }
 
     private func matches(_ port: MIDIEndpointRef) -> Bool {
@@ -88,6 +92,8 @@ final class Synth {
         usbMask = 3
         usbDirty = false
         persistentUSB = false
+        hasOctaveSplit = false
+        octaveSplit = false
         saving = false
         status = ""
     }
@@ -121,6 +127,8 @@ final class Synth {
         destination = outputs[0]
         status = "Reading sound…"
         send(0)
+        // Earlier firmware answers the first query and ignores the extension.
+        send(0, 0, 1)
     }
 
     func send(_ command: UInt8, _ index: Int = 0, _ value: Int = 0) {
@@ -162,8 +170,10 @@ final class Synth {
                 defer { bytes = [] }
                 guard bytes.count == 20, bytes.prefix(6).elementsEqual([240,125,79,72,3,3]) else { continue }
                 let next = bytes[6..<18].map(Int.init)
-                let code = Int(bytes[18]), slots = Int(bytes[19])
+                let code = Int(bytes[18]), detail = Int(bytes[19])
                 let persistent = (32...95).contains(code)
+                let splitSupported = (persistent || code == 10) && detail & 32 != 0
+                let slots = splitSupported ? detail & 31 : detail
                 if persistent {
                     guard [0,1,2,4,5].contains(code & 7), slots <= 16 else { continue }
                 } else {
@@ -172,6 +182,8 @@ final class Synth {
                 guard zip(next, Self.limits).allSatisfy({ $0 <= $1 }) else { continue }
                 timeout?.cancel()
                 persistentUSB = persistent
+                hasOctaveSplit = splitSupported
+                octaveSplit = splitSupported && detail & 64 != 0
                 usbDirty = persistent && code >= 64
                 usbMask = persistent ? (code >> 3) & 3 : (code == 10 ? slots : 3)
                 storage = persistent ? code & 7 : code

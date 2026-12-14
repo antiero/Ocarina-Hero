@@ -125,13 +125,15 @@ struct Setup: View {
     }
     private var usbCandidate: Bool {
         SHA256.hash(data: installImage).map { String(format: "%02x", $0) }.joined() ==
-        "3c658a92970855208cb05a225f09625ee9b2d6c88872a8a2a1d260cea6d3f505"
+        "ad07ebda298a11e39a6924464d0fcdce156260d6e05649475f89ff8233f81df5"
     }
     private var upgradeFromSynth: Bool {
         let hash = SHA256.hash(data: currentPrefix).map { String(format: "%02x", $0) }.joined()
         return usbCandidate && [
             "c97c69f91bbfb2025f4d234fe2fed94f5f50277fbdd008efc8d4b34386d1cf59",
             "48e9d4a0b86b798e046f72f517a97ac1d8d5bd52205a516fd87c4c5643b7f87a",
+            "3c658a92970855208cb05a225f09625ee9b2d6c88872a8a2a1d260cea6d3f505",
+            "4bd44f8d56a42d8072df1a4175e859b4710124fe4d25e731449cd342a3cc4246",
             "5710896fca0783ced5f83377e75d0c9e21d91e516dc9d96cda8ede37c409ecc5"
         ].contains(hash)
     }

@@ -8,6 +8,9 @@ static unsigned char tone[PARAMS]=INITIAL;
 static const unsigned char limits[PARAMS]={100,100,100,10,10,4,10,100,9,50,24,100};
 #include "preset_store.h"
 static int reply_pending;
+#if defined(OCTAVE_SPLIT) && defined(USB_CAPTURE)
+static unsigned char report_octave_split;
+#endif
 #if defined(USB_CAPTURE) && !defined(PERSISTENT_USB)
 /* Only the USB trial accepts scan probes. Zero releases the note, and
  * the watchdog releases it after 10 touch scans if the Mac stops. */
@@ -60,7 +63,7 @@ static void synth_event(const unsigned char *e) {
     }
 #endif
 #endif
-#ifdef OCTAVE_TRIAL
+#ifdef OCTAVE_SPLIT
     if (command==6) {
         if (e[0]!=7 || e[1]!=0 || e[2]>1 || e[3]!=247) return;
         octave_split=e[2];
@@ -78,7 +81,15 @@ static void synth_event(const unsigned char *e) {
             count=state+1;
             return;
         }
-        if (state!=6 || e[0]!=5 || e[1]!=247) return;
+        if (state!=6) return;
+#ifdef PERSISTENT_USB
+        if (command==5 && e[0]==6 && e[2]==247) {
+            if (e[1]==octave_split && same_sound(tone,pending)) save_sound();
+            reply_pending=1;
+            return;
+        }
+#endif
+        if (e[0]!=5 || e[1]!=247) return;
         if (command==5) {
             if (same_sound(tone,pending)) save_sound();
         } else for (unsigned i=0;i<PARAMS;i++) tone[i]=pending[i];
@@ -89,6 +100,11 @@ static void synth_event(const unsigned char *e) {
             if (key>=PARAMS || e[2]>limits[key]) return;
             tone[key]=e[2];
         } else {
+#if defined(OCTAVE_SPLIT) && defined(USB_CAPTURE)
+            if (command==0 && e[1]==0 && e[2]<=1)
+                report_octave_split=e[2];
+            else
+#endif
             if (e[1] || e[2]) return;
             if (command==2) for (unsigned i=0;i<PARAMS;i++) tone[i]=defaults[i];
         }
@@ -111,6 +127,10 @@ static void synth_state(unsigned char *out) {
 #else
     data[25]=storage_state();
     data[26]=store_locked || save_failed ? 0 : 16-next_page;
+#endif
+#if defined(OCTAVE_SPLIT) && defined(USB_CAPTURE)
+    // Low five bits retain the slot count or RAM output mask.
+    if (report_octave_split) data[26] |= 32 | (octave_split << 6);
 #endif
     for (unsigned i=0;i<28;i++) out[i]=data[i];
     for (unsigned i=0;i<4;i++)

@@ -6,6 +6,10 @@
 #define PRESET_TEST
 #define PERSISTENT_USB
 #define USB_CAPTURE
+#define SYNTH_TRIAL
+typedef unsigned short u16;
+typedef unsigned char u8;
+#include "free_play.h"
 enum { OUTPUT_MIDI=1, OUTPUT_AUDIO=2 };
 static unsigned char usb_outputs;
 static unsigned char pages[16][256];
@@ -39,6 +43,16 @@ static void set(unsigned mask) {
     assert(usb_outputs==mask && reply_pending);
 }
 static void save(void) { command(9,usb_outputs,16-next_page); }
+static void save_octave_split(unsigned expected) {
+    unsigned char msg[28];
+    synth_state(msg);
+    msg[7]=5;
+    msg[24]=6;
+    msg[25]=expected;
+    msg[26]=247;
+    for (int i=0;i<28;i+=4) synth_event(msg+i);
+}
+
 static void fresh(void) {
     memset(pages,255,sizeof(pages));
     writes=torn=fail_verify=fail_read=0;
@@ -50,6 +64,33 @@ int main(void) {
     fresh();
     synth_state(reply);
     assert(reply[25]==41 && reply[26]==16);
+    command(0,0,1);
+    int left=1<<6, right=1<<0;
+    assert(lookup_zelda(left)==50 && lookup_zelda(right)==62);
+    assert(lookup_zelda(left|right)==-1);
+    int lowest=lookup_zelda(left|(1<<7));
+    assert(lowest==49 && synth_pitch(lowest)==pitches[4]);
+    command(6,0,0);
+    assert(storage_state()==2 && !writes && lookup_zelda(left)==62);
+    synth_state(reply);
+    assert(reply[25]==42 && reply[26]==48);
+    save_octave_split(1);
+    assert(!writes && storage_state()==2);
+    set(3); save();
+    preset_startup();
+    assert(octave_split && usb_outputs==3);
+    command(6,0,0);
+    save_octave_split(0);
+    assert(writes==2 && storage_state()==1);
+    preset_startup();
+    assert(!octave_split && lookup_zelda(left)==62);
+    command(6,0,1);
+    save_octave_split(1);
+    preset_startup();
+    assert(octave_split && lookup_zelda(left)==50 && lookup_zelda(right)==62);
+    fresh();
+    synth_state(reply);
+    assert(reply[25]==41 && reply[26]==112);
     save();
     command(7,2,1);
     assert(!reply_pending);
@@ -67,13 +108,13 @@ int main(void) {
         preset_startup();
         assert(usb_outputs==mask);
         synth_state(reply);
-        assert(reply[25]==33+8*mask && reply[26]==15-mask);
+        assert(reply[25]==33+8*mask && reply[26]==111-mask);
     }
     fresh();
     const unsigned char legacy[]={79,72,115,50,1,0,0,0,85,28,65,1,9,0,9,12,4,0,24,50,77,163,122,60,0,0,0,0,68,79,78,69};
     memcpy(pages[0],legacy,32);
     preset_startup();
-    assert(usb_outputs==1 && tone[0]==85 && next_page==1);
+    assert(usb_outputs==1 && tone[0]==85 && octave_split && next_page==1);
     command(1,0,20);
     set(3); save();
     assert(tone[0]==20 && saved_tone[0]==85 && storage_state()==2);

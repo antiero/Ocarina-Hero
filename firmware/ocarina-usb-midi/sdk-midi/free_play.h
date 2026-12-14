@@ -1,6 +1,12 @@
 #pragma once
-#ifdef OCTAVE_TRIAL
-static int octave_split;
+#if defined(OCTAVE_TRIAL) || (defined(SYNTH_TRIAL) && defined(USB_CAPTURE))
+#define OCTAVE_SPLIT
+#ifdef USB_CAPTURE
+#define DEFAULT_OCTAVE_SPLIT 1
+#else
+#define DEFAULT_OCTAVE_SPLIT 0
+#endif
+static unsigned char octave_split=DEFAULT_OCTAVE_SPLIT;
 #endif
 static int lookup_zelda(u16 mask) {
     static const struct { u16 pads; u8 midi; } ZNOTES[5] = {
@@ -18,7 +24,7 @@ static int lookup_zelda(u16 mask) {
         }
     }
     if (hit < 0) return -1;
-#ifdef OCTAVE_TRIAL
+#ifdef OCTAVE_SPLIT
     // Exclude thumb modifiers. Keep the previous note on ambiguous overlaps.
     if (octave_split && (mask & 0xf40)) {
         if (mask & 0x2f) return -1;
