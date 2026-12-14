@@ -24,6 +24,26 @@
 	let arSupport = $state<'checking' | 'yes' | 'no'>('checking');
 	let inXR = $state(false);
 	let demoPlaying = $state(false);
+	const GUIDE_KEY = 'ocarina-hero.xr.guide';
+	let guide = $state(readGuide());
+
+	function readGuide(): boolean {
+		try {
+			return localStorage.getItem(GUIDE_KEY) !== 'off';
+		} catch {
+			return true;
+		}
+	}
+
+	function setGuide(on: boolean) {
+		guide = on;
+		app?.setGuide(on);
+		try {
+			localStorage.setItem(GUIDE_KEY, on ? 'on' : 'off');
+		} catch {
+			// Private mode: the choice lasts this visit only.
+		}
+	}
 	let arError = $state<string | null>(null);
 	let ready = $state(false);
 
@@ -121,8 +141,10 @@
 		if (!app) return;
 		if (e.type === 'off') {
 			app.free.noteOff(e.midi);
+			app.guide.noteOff(e.midi);
 			return;
 		}
+		app.guide.noteOn(e.midi, e.fingering.pads);
 		if (mode === 'free') app.free.noteOn(e.fingering.midi, e.midi, e.velocity);
 		else stageNote(e.fingering.midi, e.t);
 	});
@@ -133,6 +155,7 @@
 			stopDemo();
 			activate(currentIndex + (a === 'next' ? 1 : -1));
 		} else if (a === 'demo') toggleDemo();
+		else if (a === 'guide') setGuide(!guide);
 		else if (a === 'recenter') app?.recenter();
 		else if (a === 'exit') app?.exitAR();
 	}
@@ -221,6 +244,7 @@
 			if (emulate) (globalThis as Record<string, unknown>).__ocarinaXR = app;
 			app.setMode(mode);
 			app.setPanel({ midiReady: session.midi === 'ready', demoPlaying });
+			app.setGuide(guide);
 			activate(startIdx);
 			if (mode === 'free') session.setSongContext(null);
 			ready = true;
@@ -279,6 +303,16 @@
 			onclick={toggleDemo}
 		>
 			{demoPlaying ? '■ Stop' : '▶ Demo'}
+		</button>
+		<button
+			type="button"
+			class="pill"
+			class:active={guide}
+			aria-pressed={guide}
+			title="Show which ocarina pads are X, Y, A, L and R"
+			onclick={() => setGuide(!guide)}
+		>
+			Guide
 		</button>
 	</header>
 

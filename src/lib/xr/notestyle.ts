@@ -4,7 +4,7 @@ import { noteName, zeldaButton } from '../engine/fingering';
  * Glow colours for the five Zelda-mode notes. They are lighter takes on the
  * NoteLane staff colours, so they still read against real-world passthrough.
  */
-const ZELDA_GLOW: Record<'L' | 'R' | 'A' | 'Y' | 'X', string> = {
+export const ZELDA_GLOW: Record<'L' | 'R' | 'A' | 'Y' | 'X', string> = {
 	X: '#6f9bff',
 	Y: '#f3d27a',
 	A: '#5fdc9a',

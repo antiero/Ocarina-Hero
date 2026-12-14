@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FreePlayViz } from './freeplay';
+import { OcarinaGuide } from './guide';
 import { XRPanel, type PanelAction, type PanelState } from './panel';
 import { Particles } from './particles';
 import { StageViz } from './stage';
@@ -35,6 +36,7 @@ export class OcarinaXR {
 	readonly free: FreePlayViz;
 	readonly stage: StageViz;
 	readonly panel = new XRPanel();
+	readonly guide = new OcarinaGuide();
 
 	#canvas: HTMLCanvasElement;
 	#mode: XRMode = 'free';
@@ -78,7 +80,10 @@ export class OcarinaXR {
 
 		this.free = new FreePlayViz(this.particles);
 		this.stage = new StageViz(this.particles);
-		this.root.add(this.free.group, this.stage.group, this.panel.mesh);
+		this.root.add(this.free.group, this.stage.group, this.panel.mesh, this.guide.mesh);
+		// The pad guide sits low and to the left, turned towards the player.
+		this.guide.mesh.position.set(-0.72, -0.26, 0.2);
+		this.guide.mesh.rotation.set(-0.3, 0.42, 0);
 		this.panel.mesh.position.set(0, -0.37, 0.16);
 		this.panel.mesh.rotation.x = -0.42;
 		// The page has its own controls; the panel is only for inside the headset.
@@ -305,6 +310,7 @@ export class OcarinaXR {
 		this.#updatePointers();
 		if (this.#mode === 'free') this.free.update(dt);
 		else this.stage.update(dt);
+		this.guide.update(dt);
 		this.particles.update(dt);
 		this.renderer.render(this.scene, this.camera);
 	};
@@ -317,6 +323,13 @@ export class OcarinaXR {
 		this.#canvas.removeEventListener('pointermove', this.#onMouseMove);
 		this.#canvas.removeEventListener('pointerleave', this.#onMouseLeave);
 		this.#canvas.removeEventListener('click', this.#onMouseClick);
+		this.guide.dispose();
 		this.renderer.dispose();
+	}
+
+	/** Show or hide the ocarina pad guide. */
+	setGuide(on: boolean) {
+		this.guide.visible = on;
+		this.panel.setState({ guide: on });
 	}
 }

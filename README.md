@@ -53,7 +53,9 @@ To use it:
 
 1. On the Quest 3, open **ocarinahero.cc** in the Meta Quest Browser and choose **AR**. The AR button only appears on XR headsets. From **Stage**, the **AR** button opens your setlist in AR.
 2. Plug the ocarina into the headset's USB-C port and tap **Enable MIDI**.
-3. Tap **Enter AR**. A panel below the scene switches between Free Play and Stage, changes song, recentres the scene and exits. Point a controller at it and pull the trigger, or pinch with hand tracking.
+3. Tap **Enter AR**. A panel below the scene switches between Free Play and Stage, changes song, toggles the pad guide, recentres the scene and exits. Point a controller at it and pull the trigger, or pinch with hand tracking.
+
+**Guide** shows a small ocarina beside the scene with each pad labelled X, Y, A, L or R in its colour, since the real pads are unmarked. The pads for the note you're playing light up. Turn it off with the Guide button on the panel or the page.
 
 **Demo** plays a song as simulated MIDI, so you can see the visuals without the ocarina. To try AR without a headset, open [`/xr?emulate`](https://ocarinahero.cc/xr?emulate) in a desktop Chromium browser. It runs Meta's [Immersive Web Emulation Runtime](https://github.com/meta-quest/immersive-web-emulation-runtime) as a Quest 3 in a simulated room.
 

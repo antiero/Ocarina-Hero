@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DISPLAY_FONT, makeCanvas, makeTexture, PALETTE } from './textures';
 
-export type PanelAction = 'free' | 'stage' | 'prev' | 'next' | 'demo' | 'recenter' | 'exit';
+export type PanelAction = 'free' | 'stage' | 'prev' | 'next' | 'demo' | 'guide' | 'recenter' | 'exit';
 
 export type PanelState = {
 	mode: 'free' | 'stage';
@@ -9,6 +9,8 @@ export type PanelState = {
 	demoPlaying: boolean;
 	inXR: boolean;
 	midiReady: boolean;
+	/** The ocarina pad guide is showing. */
+	guide: boolean;
 };
 
 type Button = {
@@ -24,10 +26,10 @@ type Button = {
 	passive?: boolean;
 };
 
-const CW = 1480;
+const CW = 1640;
 const CH = 210;
 /** Panel width in metres. */
-export const PANEL_W = 0.9;
+export const PANEL_W = 1;
 
 /**
  * A row of controls floating in front of the player, drawn the way the site
@@ -42,7 +44,7 @@ export class XRPanel {
 	#buttons: Button[] = [];
 	#hover: PanelAction | null = null;
 	#pressed: { id: PanelAction; t: number } | null = null;
-	#state: PanelState = { mode: 'free', songTitle: '', demoPlaying: false, inXR: false, midiReady: false };
+	#state: PanelState = { mode: 'free', songTitle: '', demoPlaying: false, inXR: false, midiReady: false, guide: true };
 
 	constructor() {
 		[this.#canvas, this.#ctx] = makeCanvas(CW, CH);
@@ -105,6 +107,7 @@ export class XRPanel {
 		add({ id: 'title', label: s.songTitle, w: 260, passive: true, hidden: !stage });
 		add({ id: 'next', label: '', icon: 'next', w: 78, hidden: !stage }, 24);
 		add({ id: 'demo', label: s.demoPlaying ? 'Stop' : 'Demo', icon: s.demoPlaying ? 'stop' : 'play', w: 175 });
+		add({ id: 'guide', label: 'Guide', w: 150, active: s.guide });
 		add({ id: 'recenter', label: 'Recenter', w: 210, hidden: !s.inXR });
 		add({ id: 'exit', label: 'Exit', w: 120, hidden: !s.inXR });
 		// Centre the visible buttons in the panel.
