@@ -7,16 +7,28 @@ from pathlib import Path
 import sys
 from release import LOADER, IMAGES, digest, extract_tables, template, restore
 
-IMAGES["trial"] = ('8a82c136c8d7fada8ed46bb86b82831b808948a4e1ed99637d50b7aadffef69b', 17276, 10544, 16658)
+IMAGES["trial"] = ('0617e7d4ca996ddaf1a27fbd5b634f6523b207a8e935adf9a1f7bf40bbdea600', 16644, 9912, 16026)
+
+
+USB_IMAGE = ("2931ad8ad6c3c9bfa84fb822d0e6dc0804288b6bc6e2c8a39cbcef110144f6bf", 16876, 10056, 16182)
 
 
 def run(args):
+    if not getattr(sys, "frozen", False) and args == ["stage-usb"]:
+        IMAGES["trial"] = USB_IMAGE
+        image = Path("../sdk-midi/build-ram/audio/probe.bin").read_bytes()
+        Path("build/usb.template").write_bytes(template("trial", image))
+        return b"ready"
     if not getattr(sys, "frozen", False) and args == ["stage"]:
-        image = Path("../sdk-midi/build-ram/synth/probe.bin").read_bytes()
+        image = Path("../sdk-midi/build-ram/split/probe.bin").read_bytes()
         Path("build/trial.template").write_bytes(template("trial", image))
         return b"ready"
     root = Path(sys._MEIPASS)
-    blank = (root/"trial.template").read_bytes()
+    if (root/"usb.template").is_file():
+        IMAGES["trial"] = USB_IMAGE
+        blank = (root/"usb.template").read_bytes()
+    else:
+        blank = (root/"trial.template").read_bytes()
     if digest((root/"isd/uc03loader.bin").read_bytes()) != LOADER:
         raise ValueError("Unexpected USB helper")
     if len(args)==2 and args[0]=="prepare" and os.geteuid()!=0:

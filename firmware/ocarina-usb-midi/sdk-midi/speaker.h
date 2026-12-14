@@ -83,6 +83,19 @@ static void speaker_fill(void) {
         int sample = sine[phase >> 24] + (sine[(phase >> 23) & 255] >> 4);
         int v = (sample * amplitude) >> 9;
 #endif
+#ifdef USB_CAPTURE
+#ifndef PERSISTENT_USB
+        /* Diagnostic signal goes only to USB and expires automatically. */
+        if (capture_remaining) {
+            capture_push(sine[(capture_test++ & 63) << 2]);
+            --capture_remaining;
+        } else
+#endif
+        capture_push(v);
+#endif
+#ifdef LIVE_AUDIO
+        if (live_until) v=0;
+#endif
         ring[(w+i)&255] = ((u32)v & 65535u) | ((u32)v << 16);
     }
     JL_AUDIO->DAC_SWN = 32;
@@ -92,5 +105,22 @@ static void speaker_fill(void) {
 /* One block is one millisecond. Catch up after a slow byte without
  * waiting on the hardware or starving USB if the DAC stalls. */
 static void speaker_service(void) {
-    for (int i=0; i<4 && JL_AUDIO->DAC_SWN>=32; ++i) speaker_fill();
+#ifdef LIVE_AUDIO
+    if (live_mode&1) capture_service();
+#elif defined(PERSISTENT_USB)
+    capture_service();
+#endif
+    for (int i=0; i<4 && JL_AUDIO->DAC_SWN>=32; ++i) {
+        speaker_fill();
+#ifdef LIVE_AUDIO
+        if (live_mode&1) capture_service();
+#elif defined(PERSISTENT_USB)
+        capture_service();
+#endif
+    }
+#ifdef USB_CAPTURE
+    /* Also called between touch controller bytes while SCL is low.
+     * A whole touch transaction can exceed one USB frame. */
+    capture_service();
+#endif
 }

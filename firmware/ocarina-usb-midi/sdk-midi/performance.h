@@ -34,6 +34,23 @@ static void configure(Performance *p) {
 #endif
         int kind=rx[i+1]&0xf0, key=rx[i+2]&127, high=rx[i+3]>=64;
         if (kind == 0xb0) {
+#if defined(USB_CAPTURE) && !defined(PERSISTENT_USB)
+#ifdef LIVE_AUDIO
+            if (rx[i+1]==191 && key==113 && rx[i+3]<4) {
+                live_mode=rx[i+3];
+                live_counters_reset();
+                capture_faults=capture_drops=0;
+                empty_count=0;
+            }
+            if (rx[i+1]==191 && key==112 && rx[i+3]<=1)
+                live_until=(capture_alt && rx[i+3]) ? frames+32000*180 : 0;
+#endif
+            /* Channel 16, CC109: 1 USB test tone, 0 normal. */
+            if (rx[i+1]==191 && key==109 && rx[i+3]<=1 && capture_alt && (usb_outputs & OUTPUT_AUDIO)) {
+                capture_reset();
+                if (rx[i+3]) capture_remaining=32000*120;
+            }
+#endif
             if (key==102) select_mode(p, high ? CHROMATIC : ZELDA);
             if (key==103) p->tap = !high;
             if (key==105) { p->timing=high; empty_count=0; }
@@ -78,10 +95,19 @@ static void perform(void) {
         speaker_service();
         struct usb_device_t *dev=usb_id2device(0);
         int online=dev && dev->bDeviceStates==4;
+#ifdef USB_CAPTURE
+        if (!online) capture_alt=0;
+#endif
         if (online && (usb_read_rxcsr(0,1)&1)) configure(&p);
         if ((int)(frames-next_poll)>=0 || ++guard>=5000) {
             guard=0;
             next_poll=frames+320;
+#if defined(USB_CAPTURE) && !defined(PERSISTENT_USB)
+            if (probe_scans) {
+                probe_note=probe_request;
+                if (!--probe_scans) probe_note=0;
+            }
+#endif
             if (mode_switch_moved(&sw)) select_mode(&p, switch_mode(&sw));
             u16 mask=0;
             int play=!(JL_PORTB->IN & PLAY_BIT);
@@ -97,7 +123,24 @@ static void perform(void) {
             }
         }
         int note=p.mode==SONG ? song_note(&p.player,frames) : p.manual;
+#ifdef LIVE_AUDIO
+        if (!capture_alt || (int)(frames-live_until)>=0) live_until=0;
+        if (live_until) {
+            /* Repeat rapid legato changes, releases and sustained notes.
+             * Feed the normal envelope, voice, capture and MIDI paths. */
+            static const signed char notes[16]={60,65,69,-1,71,62,74,69,69,69,69,-1,77,64,72,-1};
+            note=notes[(frames>>11)&15];
+        }
+#endif
         speaker_note(note);
+#if defined(USB_CAPTURE) && !defined(PERSISTENT_USB)
+        /* Inject only into the outgoing MIDI path after a real touch scan.
+         * Keep the speaker independent and drain any held note on mute. */
+        if (probe_note) note=probe_note;
+#endif
+#ifdef USB_CAPTURE
+        if (!(usb_outputs & OUTPUT_MIDI)) note=-1;
+#endif
         if (!online || (usb_read_txcsr(0,1)&1)) continue;
         if (sent!=note) {
             if (sent>=0 && note>=0 && p.mode!=SONG) {
@@ -122,11 +165,31 @@ static void perform(void) {
             u8 pkt[8]={11,191,20,state&127,11,191,21,state>>7};
             usb_g_bulk_write(0,1,pkt,8);
             p.last_state=state;
-        } else if (p.timing && frames-report>=3200) {
+#ifdef LIVE_AUDIO
+        } else if (p.timing && frames-report>=8000) {
+            live_report(capture_faults,capture_drops,empty_count);
+            report=frames;
+#endif
+        } else if ((
+#ifdef LIVE_AUDIO
+                    0
+#else
+                    p.timing
+#endif
+#if defined(USB_CAPTURE) && !defined(PERSISTENT_USB)
+                    || capture_remaining
+#endif
+                   ) && frames-report>=3200) {
             // Opt-in diagnostics: cumulative frames in 32-frame blocks, plus empty reads.
             u32 blocks=frames>>5;
             u8 pkt[12]={11,191,106,blocks&127,11,191,107,(blocks>>7)&127,
                         11,191,108,empty_count&127};
+#if defined(USB_CAPTURE) && !defined(PERSISTENT_USB)
+            if (capture_remaining) {
+                pkt[2]=110; pkt[3]=capture_faults;
+                pkt[6]=111; pkt[7]=capture_drops;
+            }
+#endif
             usb_g_bulk_write(0,1,pkt,12);
             report=frames;
         }

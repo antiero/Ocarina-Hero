@@ -6,9 +6,18 @@ static int pitch=69, start_level, attacking, last_key=-1;
 static const short *oscillator;
 
 static unsigned synth_pitch(int key) {
+#ifdef OCTAVE_TRIAL
+    if (key>=49 && key<=81) pitch=key;
+#else
     if (key>=57 && key<=81) pitch=key;
+#endif
     int note=pitch+tone[TRANSPOSE]-57;
+#ifdef OCTAVE_TRIAL
+    // D3 with a lowered thumb and -12 st reaches C#2, below the original table.
+    unsigned base=note<0 ? pitches[note+12]>>1 : pitches[note];
+#else
     unsigned base=pitches[note];
+#endif
     lfo+=4294967u*(tone[RATE]+1);
     int vibrato=(sine[lfo>>24]*tone[DEPTH]*11+16384)>>15;
     int offset=tone[FINE]+50+vibrato;

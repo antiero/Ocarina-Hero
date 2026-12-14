@@ -8,14 +8,20 @@ import sys
 import tempfile
 
 from release import IMAGES, LOADER, digest, extract_tables, restore
-from synth_layout import TARGETS, execute, prefixes, validate_target
+from synth_layout import TARGETS, execute, prefixes, validate_target, use_usb_candidate
 from usb_session import claim_as_user
 
 ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).parent / "build/resources"))
 
 
+USB_CANDIDATE = getattr(sys, "frozen", False) and (ROOT/"persistent_usb.template").is_file()
+if USB_CANDIDATE:
+    use_usb_candidate()
+
+
 def image(kind, tables):
-    return restore(kind, (ROOT / (kind + ".template")).read_bytes(), tables)
+    name = "persistent_usb" if USB_CANDIDATE and kind == "synth_flash" else kind
+    return restore(kind, (ROOT / (name + ".template")).read_bytes(), tables)
 
 
 def run(args):

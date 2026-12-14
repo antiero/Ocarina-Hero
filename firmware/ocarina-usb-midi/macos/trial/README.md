@@ -1,6 +1,19 @@
-# Ocarina Synth · RAM trial 3
+# Ocarina Hero · Octave Split RAM trial
 
-Build locally with the Mac installer prerequisites and environment variables in [the Mac guide](../README.md). From macos run `bash trial/build.sh`. This produces a separate, locally signed Ocarina Synth app under build. Only the temporary probe is built. The loader only prepares and starts the RAM image. The synth itself can persist settings on an explicit Save to Ocarina request.
+Run `bash trial/build.sh` from macos with the [Mac prerequisites](../README.md). Open `build/Ocarina Hero Trial.app`, select the official 0.77 updater and reconnect while holding PLAY. Release PLAY and choose **Try synth**. Unplug to return to your installed firmware. The trial uses a separate Mac preset library and rejects all device save commands.
+
+In free play, choose **Mirrored** (default) or **Octave Split**. The left small, pinky, ring, index and middle pads play D3, F3, A3, B3 and D4 in split mode. The right hand retains D4, F4, A4, B4 and D5. Thumbs still shift by a semitone. The speaker and MIDI output follow the same split. Synth transpose and fine tuning affect local audio only. The engine plays one note at a time. Overlapping hands keep the previous note until the fingering resolves. Songs are unchanged.
+
+Use the Ocarina preset for the first listening test. Glass Bell applies an extra octave to local audio. Switch presets and verify that split mode stays selected. Both the mode and live edits reset on unplug.
+
+Build with `python3 sdk-midi/build.py --ram --synth --split` from the firmware directory. Test with `cc -Isdk-midi -Isdk-midi/build-ram/split -fsanitize=address,undefined tools/test_split.c -lm -o /tmp/test_split && /tmp/test_split`. Trial command 06 takes 00 and mode (00 mirrored, 01 split). The reply uses status 8 or 9 respectively, with zero saves available. Use the trial editor because released editors reject these status values.
+
+## Previous RAM trial 3
+
+The following describes the earlier v3 build and its on-device saving behaviour.
+
+
+Build locally with the Mac installer prerequisites and environment variables in [the Mac guide](../README.md). Use the build script from tag `mac-v0.3.1`. This produces a separate, locally signed Ocarina Synth app under build. Only the temporary probe is built. The loader only prepares and starts the RAM image. The synth itself can persist settings on an explicit Save to Ocarina request.
 
 Select the official 0.77 updater. Reconnect the NSX-261 holding PLAY, release it and choose **Try synth**. The panel reads the current sound when the device returns. For the web editor, run the local Ocarina Hero site and choose **Settings → Ocarina synth → Connect synth** in Chrome. Allow MIDI with SysEx. Reload any older settings tab first.
 

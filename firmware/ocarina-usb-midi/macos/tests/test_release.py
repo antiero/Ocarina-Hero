@@ -41,7 +41,12 @@ class ReleaseTests(unittest.TestCase):
         from synth_layout import validate_target
         prepared = base64.b64decode(call("prepare", UPDATER), validate=True)
         self.assertEqual(prepared[:408], extract_tables(UPDATER))
-        validate_target("install", prepared[408:408+20480])
+        if os.getenv("OCARINA_PERSISTENT_USB") == "1":
+            from synth_layout import USB_TARGET
+            from release import digest
+            self.assertEqual(digest(prepared[408:408+20480]), USB_TARGET)
+        else:
+            validate_target("install", prepared[408:408+20480])
         validate_target("restore", prepared[408+20480:])
         for action in ("install", "restore"):
             self.assertTrue(call(action, "1", "AA==", "confirm-permanent").startswith(b"ERROR|"))

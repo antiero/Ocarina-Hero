@@ -1,5 +1,7 @@
 # Ocarina Hero for Mac
 
+**0.4.0 USB Synth preview.** The [Mac app and Windows Qt source kit](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.0) support experimental USB audio. MIDI starts enabled. Open **USB**, enable **USB Audio**, then choose **Save USB** to keep the setting on the Ocarina. Select **Ocarina USB-MIDI** as a 32 kHz mono recording input. The speaker and headphones remain independent. Use the 0.4.0 firmware installer to obtain these defaults. [Settings and limitations](https://github.com/antiero/Ocarina-Hero/blob/mac-v0.4.0/firmware/ocarina-usb-midi/guides/usb-persistence.md)
+
 Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try the [synth engine](../guides/synth.md) over USB. **Try Synth 0.3.0** lasts until unplugged. **Install Synth 0.3.0** and **Restore HORI 0.77** change flash memory permanently.
 
 [Download Ocarina Hero 0.3.1 for Mac](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.3.1/Ocarina-Hero-0.3.1-macOS-arm64.zip) · [Synth controls and presets](../guides/synth.md)

@@ -14,17 +14,46 @@ if not getattr(sys, "frozen", False):
 
 from uc03 import BASE, ReaderCommands, cdb, decode_mengli, start_reader
 from release import LOADER, checked, digest, extract_tables, restore
-from layout import SIZE, START, END, PREVIOUS_SONG, execute, plan, prefixes, validate_target
+from layout import PREVIOUS_SONG
+USB_PROFILE = ((ROOT / "persistent_usb.template").is_file() if getattr(sys, "frozen", False)
+               else os.getenv("OCARINA_PERSISTENT_USB") == "1")
+if USB_PROFILE:
+    import synth_layout
+    synth_layout.use_usb_candidate()
+    from synth_layout import SIZE, START, END, execute, plan, prefixes, validate_target
+    from flash_usb import SynthFlashUSB as FlashUSB
+    RAM_KIND, FLASH_KIND = "synth_ram", "synth_flash"
+    ARTIFACTS = ("synth_ram.template", "persistent_usb.template")
+else:
+    from layout import SIZE, START, END, execute, plan, prefixes, validate_target
+    from flash_usb import FlashUSB
+    RAM_KIND, FLASH_KIND = "ram", "flash"
+    ARTIFACTS = ("ram.template", "flash.template")
+
+
+def operation(data, targets):
+    prefix = data[START:END]
+    if prefix == targets["install"]:
+        mode = "restore"
+    elif USB_PROFILE and digest(prefix) in (synth_layout.SONG_023, synth_layout.SYNTH_030, synth_layout.USB_PREVIOUS, synth_layout.USB_REVISED):
+        mode = "install"
+    elif not USB_PROFILE and digest(prefix) == PREVIOUS_SONG:
+        mode = "restore"
+    elif prefix == targets["restore"]:
+        mode = "install"
+    else:
+        raise ValueError("Unsupported application.")
+    plan(data, mode, targets[mode])
+    return mode
 
 
 def prepare(path):
     tables = extract_tables(path)
-    def image(kind):
-        return restore(kind, (ROOT / (kind + ".template")).read_bytes(), tables)
-    targets = prefixes(path, image("flash"))
+    ram = restore(RAM_KIND, (ROOT/ARTIFACTS[0]).read_bytes(), tables)
+    targets = prefixes(path, restore(FLASH_KIND, (ROOT/ARTIFACTS[1]).read_bytes(), tables))
     for mode, target in targets.items():
         validate_target(mode, target)
-    return image("ram"), targets
+    return ram, targets
 
 
 def status():
@@ -106,7 +135,7 @@ def backup(directory, notify=print):
 
 
 def try_song(ram):
-    checked("ram", ram)
+    checked(RAM_KIND, ram)
     payload = b"".join(decode_mengli(ram[i:i+512]) for i in range(0, len(ram), 512))
     with connect() as device:
         device.payload = payload
@@ -121,7 +150,7 @@ def try_song(ram):
             command[9:11] = binascii.crc_hqx(block, 0).to_bytes(2, "little")
             device.helper_command(bytes(command), data_out=block)
             if device.helper_command(cdb(b"\xfd\x07", BASE+offset, len(block)), size=len(block)) != block:
-                raise ValueError("RAM readback failed. Song Mode was not started.")
+                raise ValueError("RAM readback failed. The trial was not started.")
         # USB normally disconnects during launch. Do not report a confirmed boot
         # unless the MIDI interface reappears on this host.
         try:
@@ -133,9 +162,6 @@ def try_song(ram):
         if status() == "midi":
             return True
     return False
-
-
-from flash_usb import FlashUSB
 
 
 class StorageFlash(FlashUSB):

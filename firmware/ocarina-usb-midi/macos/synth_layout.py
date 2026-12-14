@@ -17,6 +17,22 @@ TARGETS = {
 }
 
 
+SYNTH_030 = TARGETS["install"]
+USB_PREVIOUS = "48e9d4a0b86b798e046f72f517a97ac1d8d5bd52205a516fd87c4c5643b7f87a"
+USB_TARGET = "3c658a92970855208cb05a225f09625ee9b2d6c88872a8a2a1d260cea6d3f505"
+USB_REVISED = "5710896fca0783ced5f83377e75d0c9e21d91e516dc9d96cda8ede37c409ecc5"
+USB_RAM = ("2931ad8ad6c3c9bfa84fb822d0e6dc0804288b6bc6e2c8a39cbcef110144f6bf", 16876, 10056, 16182)
+USB_IMAGE = ("f3fdafa45753cefc8bb94e89dc2f8fef719da90cffb31572b2191613e573002a", 18636, 11836, 17938)
+
+
+def use_usb_candidate():
+    # Selected once by the separately packaged candidate. Never accept
+    # release hashes supplied by an updater, USB device or CLI argument.
+    IMAGES["synth_ram"] = USB_RAM
+    IMAGES["synth_flash"] = USB_IMAGE
+    TARGETS["install"] = USB_TARGET
+
+
 def prefixes(path, song):
     return build_prefixes(path, checked("synth_flash", song), END)
 
@@ -32,7 +48,7 @@ def plan(before, action, target):
             digest(before[32:START]) != BOOT or digest(before[END:APP_END]) != TAIL):
         raise ValueError("Unsupported boot or application layout.")
     current = digest(before[START:END])
-    if current == TARGETS[action] or current not in (*TARGETS.values(), SONG_023):
+    if current == TARGETS[action] or current not in (*TARGETS.values(), SONG_023, SYNTH_030, *((USB_PREVIOUS, USB_REVISED) if TARGETS["install"] == USB_TARGET else ())):
         raise ValueError("Already installed or unsupported application.")
     return before[:START] + target + before[END:]
 

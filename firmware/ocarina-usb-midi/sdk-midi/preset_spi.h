@@ -86,7 +86,10 @@ static unsigned preset_status(void) {
 }
 
 static int preset_program(unsigned slot,const unsigned char *data) {
-    if (!slot || slot>=16 || !preset_id() || (preset_status()&3) || spi_fault) return 0;
+#ifndef PERSISTENT_USB
+    if (!slot) return 0;
+#endif
+    if (slot>=16 || !preset_id() || (preset_status()&3) || spi_fault) return 0;
     preset_select(1);
     spi_byte(6);
     preset_select(0);

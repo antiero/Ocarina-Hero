@@ -1,6 +1,10 @@
 # Ocarina Hero for Windows and Linux
 
-Experimental PySide6 utility for the HORI Electric Ocarina of Time NSX-261. The Windows build uses the Windows disk driver. The Linux build uses libusb. Both use the same pinned firmware images, backup checks and three-sector plan as the [native Mac app](../macos/README.md).
+**0.4.0 USB Synth preview.** The [Mac app and Windows Qt source kit](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.0) support experimental USB audio. MIDI starts enabled. Open **USB**, enable **USB Audio**, then choose **Save USB** to keep the setting on the Ocarina. Select **Ocarina USB-MIDI** as a 32 kHz mono recording input. The speaker and headphones remain independent. Use the 0.4.0 firmware installer to obtain these defaults. [Settings and limitations](https://github.com/antiero/Ocarina-Hero/blob/mac-v0.4.0/firmware/ocarina-usb-midi/guides/usb-persistence.md)
+
+Experimental PySide6 utility for the HORI Electric Ocarina of Time NSX-261. The Windows build uses the Windows disk driver. The Linux build uses libusb. The legacy 0.2.3 profile writes three application sectors. The opt-in USB preview shares the five-sector layout and pinned firmware with the Mac USB preview.
+
+**USB audio is experimental and disabled by default.** See [local preview instructions](USB-PREVIEW.md). The remaining instructions below cover the legacy build.
 
 ## Compatibility
 

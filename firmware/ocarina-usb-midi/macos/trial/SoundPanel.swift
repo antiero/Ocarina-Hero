@@ -84,10 +84,7 @@ struct SoundPanel: View {
         }
     }
 
-    @State private var studio = false
-    @State private var tab = 0
-    private let sections = ["Tone","Envelope","Vibrato","Tuning"]
-    private let groups = [[5,0,1,2],[3,6,7,4],[8,9],[10,11]]
+    private let groups = [[5,0,1,2],[3,6,7,4],[8,9,10,11]]
 
     private func rows(_ indices: [Int]) -> some View {
         ForEach(indices, id: \.self) { i in
@@ -120,84 +117,96 @@ struct SoundPanel: View {
         }
     }
 
-    @ViewBuilder private func bank(_ title: String, _ patches: [Patch]) -> some View {
-        Text(title.uppercased()).font(.caption.bold()).tracking(1.5).foregroundStyle(studioGold)
-            .padding(.top, 10).padding(.bottom, 4)
-        ForEach(patches, id: \.name) { patch in
-            Button {
-                synth.recall(patch)
-            } label: {
-                Text(patch.name).lineLimit(1).padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                    .background(studioGold.opacity(current == patch ? 0.19 : 0), in: .rect(cornerRadius: 7))
+    private func preview(_ patch: Patch) -> some View {
+        Canvas { ctx, size in
+            let height = size.height/2 - 1
+            var line = Path()
+            for j in 0...320 {
+                let f = Double(j)/320
+                let t = f * Double([3,8,5,2,3,4][Patch.factory.firstIndex(of: patch) ?? 0])
+                let phase = t * 2 * Double.pi
+                let sample: Double
+                switch patch.values[5] {
+                case 2: sample = asin(sin(phase)) * 2 / .pi
+                case 3: sample = sin(phase) >= 0 ? 0.78 : -0.78
+                case 4: sample = 1 - 2 * (t - floor(t))
+                default: sample = sin(phase)
+                }
+                let gain = patch.values[7] < 20 ? exp(-4*f) : 0.82
+                let pt = CGPoint(x: f*size.width, y: size.height/2-height*gain*sample)
+                if j == 0 { line.move(to: pt) } else { line.addLine(to: pt) }
+            }
+            ctx.stroke(line, with: .color(studioGold),lineWidth: 1.55)
+        }.frame(height: 26).padding(.horizontal,16).accessibilityHidden(true)
+    }
+
+    private var factory: some View {
+        HStack(spacing: 9) {
+            ForEach(Patch.factory,id: \.name) { patch in
+                let active = patch.values == values
+                Button {
+                    synth.recall(patch)
+                } label: {
+                    VStack(spacing: 7) {
+                        preview(patch)
+                        Text(patch.name.capitalized).font(.system(size:14,weight: active ? .semibold : .medium))
+                            .foregroundStyle(active ? studioGold : .white)
+                    }.frame(maxWidth:.infinity,minHeight:74)
+                    .background(active ? studioGold.opacity(0.15) : Color.white.opacity(0.04), in: .rect(cornerRadius:10))
+                    .overlay { RoundedRectangle(cornerRadius:10).stroke(active ? studioGold : .white.opacity(0.16)) }
                     .contentShape(Rectangle())
-            }.buttonStyle(.plain).help(patch.name)
-            .accessibilityAddTraits(current == patch ? .isSelected : [])
+                }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
+            }
         }
     }
 
-    private var sidebar: some View {
-        VStack(spacing: 12) {
-            InstrumentMark().frame(width: 132,height: 80)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    bank("Factory presets",Patch.factory)
-                    if !saved.isEmpty { bank("My sounds",saved) }
-                }
-            }
-            Button("Import preset…",systemImage:"plus",action:load).buttonStyle(.plain)
-        }.padding(18).frame(width:215).background(.black.opacity(0.16))
-    }
-
     private var controls: some View {
-        HStack(alignment:.top, spacing:24) {
-            if studio {
-                ForEach(0..<3,id: \.self) { index in
-                    VStack(alignment:.leading,spacing:13) {
-                        Text(index == 2 ? "Pitch & vibrato" : sections[index])
-                            .font(.custom("Georgia",size:19)).foregroundStyle(studioGold)
-                        rows(index == 2 ? groups[2]+groups[3] : groups[index])
-                    }.frame(maxWidth:.infinity)
-                    if index != 2 { Divider() }
-                }
-            } else {
-                VStack(spacing: 12) {
-                    Picker("Parameters",selection:$tab) {
-                        ForEach(sections.indices,id: \.self) { Text(sections[$0]).tag($0) }
-                    }.pickerStyle(.segmented).labelsHidden()
-                    rows(groups[tab])
-                }
+        HStack(alignment:.top, spacing:22) {
+            ForEach(0..<3,id: \.self) { index in
+                VStack(alignment:.leading,spacing:12) {
+                    HStack {
+                        Image(systemName:["waveform","chart.xyaxis.line","waveform.path"][index])
+                            .foregroundStyle(studioGold)
+                        Text(["Tone","Envelope","Pitch & Vibrato"][index]).font(.system(size:17,weight:.semibold))
+                    }
+                    rows(groups[index])
+                }.frame(maxWidth:.infinity)
+                if index != 2 { Divider() }
             }
-        }.frame(height:242,alignment:.top)
+        }.frame(height:230,alignment:.top)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                if !studio { sidebar; Divider() }
-                VStack(spacing: 18) {
-                    HStack {
-                        Text(current?.name ?? "Custom").font(.custom("Georgia-Bold",size:29)).lineLimit(1)
-                        Spacer()
-                        Button(studio ? "Library" : "Studio",systemImage: studio ? "sidebar.left" : "arrow.up.left.and.arrow.down.right") {
-                            studio.toggle()
-                        }.help(studio ? "Show preset library" : "Show all twelve controls")
-                        Button { export() } label: { Image(systemName:"square.and.arrow.up") }
-                            .accessibilityLabel("Export preset").help("Export preset")
-                    }
-                    SoundGraph(values:values)
-                    controls
-                }.padding(.horizontal,30).frame(maxWidth:.infinity)
-            }
+            VStack(spacing: 18) {
+                factory
+                SoundGraph(values:values)
+                controls
+            }.padding(.horizontal,22).padding(.vertical,18)
             Divider()
-            HStack {
-                Button("Reset sound") { synth.send(2) }.help("Restore the default live sound")
+            HStack(spacing: 12) {
+                Button("Reset",systemImage:"arrow.counterclockwise") { synth.send(2) }
+                    .help("Restore the default live sound")
+                Button("Save Preset…",systemImage:"square.and.arrow.down") { name = ""; naming = true }
+                Menu {
+                    ForEach(saved,id: \.name) { patch in
+                        Button(patch.name) { synth.recall(patch) }
+                    }
+                    Divider()
+                    Button("Import…",action:load)
+                    Button("Export…",action:export)
+                } label: { Label("My Presets",systemImage:"folder") }.fixedSize()
                 Spacer()
-                Button("Save preset…") { name = ""; naming = true }
-                Button(synth.saveLabel) { synth.saveToOcarina() }
-                    .disabled(synth.storage != 2 || synth.saving)
-                    .buttonStyle(.borderedProminent)
-                    .help("Save for next startup. \(synth.remaining) saves left. Keep USB connected.")
-            }.controlSize(.large).padding(.horizontal,24).padding(.vertical,16)
+                if synth.supportsSplit || synth.storage == 10 {
+                    Label("RAM only",systemImage:"memorychip").foregroundStyle(.secondary)
+                        .help("Device writes are disabled. Save Preset keeps a copy on this Mac.")
+                } else {
+                    Button(synth.saveLabel) { synth.saveToOcarina() }
+                        .disabled(synth.storage != 2 || synth.saving)
+                        .buttonStyle(.borderedProminent)
+                        .help("Save for next startup. \(synth.remaining) saves left. Keep USB connected.")
+                }
+            }.controlSize(.large).padding(.horizontal,22).padding(.vertical,13)
         }
         .alert("Save preset",isPresented:$naming) {
             TextField("Name",text:$name)
@@ -205,5 +214,36 @@ struct SoundPanel: View {
             Button("Save") { store(Patch(name:name,values:values)) }
         } message: { Text("A matching name replaces your saved preset on this Mac.") }
         .alert("Couldn’t save or read the preset.",isPresented:$problem) { Button("OK") {} }
+    }
+}
+
+struct USBSettings: View {
+    let synth: Synth
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            output("USB MIDI", 0, "Send notes. Sound editing stays connected.")
+            output("USB Audio", 1, "Send audio to USB. The speaker stays on.")
+            if synth.persistentUSB {
+                Divider()
+                Button(synth.usbLabel) { synth.saveUSB() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!synth.canSaveUSB)
+                    .help("Save both switches without changing the startup sound. Shares the remaining \(synth.remaining) saves with sound presets.")
+            } else {
+                Label("RAM only", systemImage: "memorychip").foregroundStyle(.secondary)
+            }
+        }
+        .toggleStyle(.switch)
+        .disabled(synth.saving)
+        .frame(width: 210)
+        .padding(18)
+    }
+
+    private func output(_ title: String, _ index: Int, _ hint: String) -> some View {
+        Toggle(title, isOn: Binding(
+            get: { synth.usbMask & (1 << index) != 0 },
+            set: { synth.setOutput(index, enabled: $0) }
+        )).help(hint).accessibilityHint(hint)
     }
 }

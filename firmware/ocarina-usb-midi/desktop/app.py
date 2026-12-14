@@ -69,7 +69,7 @@ def label(text, style=""):
 class Window(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Ocarina Hero")
+        self.setWindowTitle("Ocarina Hero · USB Preview" if engine.USB_PROFILE else "Ocarina Hero")
         self.setWindowIcon(QIcon(str(ICON)))
         self.setFixedWidth(520)
         self.job = self.ram = self.targets = self.saved = self.mode = None
@@ -107,6 +107,11 @@ class Window(QWidget):
         self.status = label("", "color:#446288;")
         titles.addWidget(self.status)
         header.addLayout(titles,1)
+        self.usb=QPushButton("USB…")
+        self.usb.setAccessibleName("USB MIDI and audio settings")
+        self.usb.setToolTip("USB MIDI and audio outputs")
+        self.usb.clicked.connect(self.usb_settings)
+        header.addWidget(self.usb)
         header.addWidget(label("NSX-261","color:#536883;font-weight:600;"))
         root.addLayout(header)
         guide = QHBoxLayout()
@@ -127,7 +132,7 @@ class Window(QWidget):
         self.rows.setSpacing(24)
         self.choose = self.row("HORI 0.77","Read the updater without running it.","Choose updater…",self.select)
         self.back = self.row("Firmware backup","Read twice and save a verified copy.","Back up",self.back_up)
-        self.trial = self.row("Try Song Mode","Runs until you unplug.","Try now",self.try_now)
+        self.trial = self.row("Try USB Synth" if engine.USB_PROFILE else "Try Song Mode","Runs until you unplug.","Try now",self.try_now)
         self.flash = self.row("Permanent firmware","A verified backup is required.","Install…",self.confirm)
         root.addWidget(card)
         self.bar = QProgressBar()
@@ -171,6 +176,13 @@ class Window(QWidget):
         self.rows.addLayout(line)
         return button
 
+    def usb_settings(self):
+        from usb_settings import USBSettings
+        dialog=USBSettings(self)
+        dialog.start()
+        dialog.exec()
+        dialog.deleteLater()
+
     def show_backups(self):
         self.folder.mkdir(parents=True,exist_ok=True,mode=0o700)
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.folder)))
@@ -193,6 +205,8 @@ class Window(QWidget):
         self.tip.setText("Unplug for two seconds before reconnecting." if self.reconnect else
                          "Release PLAY and keep USB connected." if self.device == "update" else
                          "Hold this button while connecting USB, then release it to enter update mode.")
+        self.usb.setVisible(engine.USB_PROFILE and self.device == "midi")
+        self.usb.setEnabled(active)
         self.choose.setEnabled(active)
         self.choose.setText("Change…" if self.ram else "Choose updater…")
         self.choose.detail.setText("Updater verified" if self.ram else "Read the updater without running it.")
@@ -202,18 +216,13 @@ class Window(QWidget):
         if self.saved and self.targets:
             try:
                 data = self.saved.read_bytes()
-                for mode, target in self.targets.items():
-                    prefix = data[engine.START:engine.END]
-                    if prefix == target or (mode == "install" and engine.digest(prefix) == engine.PREVIOUS_SONG):
-                        self.mode = "restore" if mode == "install" else "install"
-                        engine.plan(data,self.mode,self.targets[self.mode])
-                        break
+                self.mode = engine.operation(data, self.targets)
             except (ValueError,OSError):
                 self.mode = None
         self.flash.setText("Restore…" if self.mode == "restore" else "Install…")
         self.flash.setEnabled(bool(ready and self.mode))
         self.flash.detail.setText("Return to HORI 0.77." if self.mode == "restore" else
-                                  "Keep Song Mode after unplugging." if self.mode else
+                                  ("Keep USB Synth after unplugging." if engine.USB_PROFILE else "Keep Song Mode after unplugging.") if self.mode else
                                   "Unsupported backup layout." if self.saved and self.ram else
                                   "Verify the updater and back up first.")
         for b in [self.choose,self.back,self.trial]:
@@ -255,7 +264,7 @@ class Window(QWidget):
         mode = self.mode
         if not mode or self.job:
             return
-        title = "Restore HORI 0.77" if mode == "restore" else "Install Song Mode"
+        title = "Restore HORI 0.77" if mode == "restore" else ("Install USB Synth" if engine.USB_PROFILE else "Install Song Mode")
         dialog = QMessageBox(QMessageBox.Warning,title,
             f"{title} permanently? An interrupted write can prevent startup and require recovery with HORI’s Windows updater. Keep USB connected and the computer awake.",
             QMessageBox.Cancel,self)

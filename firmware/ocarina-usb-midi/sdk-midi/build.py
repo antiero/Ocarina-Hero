@@ -16,7 +16,17 @@ parser.add_argument('--trace-usb',action='store_true',help='Bounded USB takeover
 parser.add_argument('--recovery-only',action='store_true',help='Control for --trace-usb: restart bootloader without SDK takeover')
 parser.add_argument('--trace-stop-after',type=int,choices=[4,6,7],help='Trace checkpoint: SIE setup, endpoint setup, or short ISR polling')
 parser.add_argument('--diag-level',type=int,choices=[1,2,3,4,5,6,7],default=3)
+parser.add_argument('--split', action='store_true', help='Read-only octave split RAM trial')
+parser.add_argument('--audio', action='store_true', help='RAM-only USB audio and MIDI')
+parser.add_argument('--persistent-usb', action='store_true', help='Offline synth candidate with persistent USB settings')
+parser.add_argument('--live-audio', action='store_true', help='Write-free USB timing experiment')
 args=parser.parse_args()
+if args.live_audio and not args.audio: parser.error('--live-audio requires --ram --synth --audio')
+if args.persistent_usb and (not args.synth or args.ram or args.audio or args.split):
+    parser.error('--persistent-usb requires --synth and cannot be a RAM trial')
+if args.audio and (not args.ram or not args.synth or args.split):
+    parser.error('--audio requires --ram --synth without --split')
+if args.split and not (args.ram and args.synth): parser.error('--split needs --ram --synth')
 if args.returning and not args.ram: parser.error('--returning requires --ram')
 if args.recovery_only and not args.trace_usb: parser.error('--recovery-only requires --trace-usb')
 if args.trace_usb and (not args.ram or args.returning): parser.error('--trace-usb requires --ram without --returning')
@@ -24,11 +34,15 @@ if args.trace_stop_after and (not args.trace_usb or args.recovery_only): parser.
 BUILD = HERE / (('build-boot-return' if args.recovery_only else 'build-usb-trace') if args.trace_usb else (('build-diagnostic'+str(args.diag_level)) if args.returning else ('build-ram' if args.ram else 'build')))
 if args.synth:
     if args.returning or args.trace_usb: parser.error("--synth cannot be combined with diagnostics")
-    BUILD = BUILD / "synth"
+    BUILD = BUILD / ("live-audio" if args.live_audio else "persistent-usb" if args.persistent_usb else "audio" if args.audio else "split" if args.split else "synth")
 if args.trace_stop_after: BUILD=HERE/('build-usb-stage'+str(args.trace_stop_after))
 BUILD.mkdir(parents=True, exist_ok=True)
 includes = re.findall(r'-I([^\s\\]+)', (SDK / 'Makefile').read_text())
 flags = ['-target', 'pi32v2', '-Oz', '-ffunction-sections', '-fdata-sections', '-fno-builtin', '-mllvm', '-pi32v2-large-program=true', '-DCONFIG_CPU_UC03=1', '-DCONFIG_CPU_UC04=1', '-D__FPGA=0', '-DD_IS_FLASH_SYSTEM']
+if args.persistent_usb: flags += ["-DUSB_CAPTURE=1", "-DPERSISTENT_USB=1"]
+if args.live_audio: flags += ["-DLIVE_AUDIO=1"]
+if args.audio: flags += ["-DUSB_CAPTURE=1"]
+if args.split: flags += ["-DOCTAVE_TRIAL=1"]
 if args.ram: flags += ['-DRAM_PROBE=1']
 if args.synth: flags += ["-DSYNTH_TRIAL=1","-fno-jump-tables"]
 if args.synth and not args.ram: flags += ["-DSRAM_PLAYBACK=1"]
@@ -82,6 +96,7 @@ keep=['--undefined=usb_device_config'] if args.returning and args.diag_level>=4 
 run([BIN/'pi32v2-ld.lld', '--gc-sections', *keep, '-T', HERE/('linker-ram.ld' if args.ram else 'linker.ld'), '-Map='+str(BUILD/'probe.map'), '-o', BUILD/'probe.elf', *objs])
 run([BIN/'pi32v2-objcopy', '-O', 'binary', BUILD/'probe.elf', BUILD/'probe.bin'])
 size=(BUILD/'probe.bin').stat().st_size
+if args.persistent_usb and size > 0x4f00: raise SystemExit("Exceeds five-sector synth prefix")
 if size > (0x5600 if args.ram else 0x30000): raise SystemExit('Image too large: '+str(size))
 manifest={'file':'probe.bin','size':size,'entry':0x101600 if args.ram else 0x04000100,'sha256':hashlib.sha256((BUILD/'probe.bin').read_bytes()).hexdigest(),'mode':('ram-boot-return' if args.recovery_only else 'ram-usb-trace') if args.trace_usb else ('ram-diagnostic' if args.returning else ('ram' if args.ram else 'flash-candidate')),'diagnostic_level':args.diag_level if args.returning else None,'status':'Build artifact. See README for hardware test coverage.'}
 if args.trace_stop_after: manifest.update(mode='ram-usb-stage',trace_stop_after=args.trace_stop_after)

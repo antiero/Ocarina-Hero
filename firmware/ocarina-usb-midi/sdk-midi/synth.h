@@ -8,6 +8,11 @@ static unsigned char tone[PARAMS]=INITIAL;
 static const unsigned char limits[PARAMS]={100,100,100,10,10,4,10,100,9,50,24,100};
 #include "preset_store.h"
 static int reply_pending;
+#if defined(USB_CAPTURE) && !defined(PERSISTENT_USB)
+/* Only the USB trial accepts scan probes. Zero releases the note, and
+ * the watchdog releases it after 10 touch scans if the Mac stops. */
+static unsigned char probe_request, probe_scans, probe_note;
+#endif
 
 static void synth_event(const unsigned char *e) {
     static unsigned char pending[PARAMS];
@@ -24,6 +29,45 @@ static void synth_event(const unsigned char *e) {
         return;
     }
     if (state<2) return;
+#if defined(OCTAVE_TRIAL) || (defined(USB_CAPTURE) && !defined(PERSISTENT_USB))
+    if (command==5) return; // Never program flash from this trial.
+#endif
+#ifdef USB_CAPTURE
+    if (command==7) {
+        if (e[0]!=7 || e[1]>1 || e[2]>1 || e[3]!=247) return;
+        unsigned bit=1u<<e[1];
+        if (bit==OUTPUT_AUDIO && !!(usb_outputs & bit)!=e[2]) capture_reset();
+        if (e[2]) usb_outputs |= bit;
+        else usb_outputs &= ~bit;
+        reply_pending=1;
+        return;
+    }
+#ifdef PERSISTENT_USB
+    if (command==9) {
+        if (e[0]!=7 || e[1]>3 || e[2]>16 || e[3]!=247) return;
+        if (e[1]==usb_outputs && e[2]==16-next_page) commit_settings(1);
+        reply_pending=1;
+        return;
+    }
+#else
+    if (command==8) {
+        if (e[0]==7 && e[1]==0 && e[3]==247 &&
+            (!e[2] || (e[2]>=60 && e[2]<=71))) {
+            probe_request=e[2];
+            probe_scans=10;
+        }
+        return;
+    }
+#endif
+#endif
+#ifdef OCTAVE_TRIAL
+    if (command==6) {
+        if (e[0]!=7 || e[1]!=0 || e[2]>1 || e[3]!=247) return;
+        octave_split=e[2];
+        reply_pending=1;
+        return;
+    }
+#endif
     if (command==4 || command==5) {
         if (state<6 && e[0]==4) {
             for (unsigned i=0;i<3;i++) {
@@ -54,8 +98,20 @@ static void synth_event(const unsigned char *e) {
 
 static void synth_state(unsigned char *out) {
     unsigned char data[28]={4,240,125,'O',4,'H',3,3,4,0,0,0,4,0,0,0,4,0,0,0,4,0,0,0,7,0,0,247};
+#ifdef PERSISTENT_USB
+    data[25]=32+(usb_outputs<<3)+storage_state()+(usb_outputs!=saved_outputs ? 32 : 0);
+    data[26]=store_locked || save_failed ? 0 : 16-next_page;
+#elif defined(OCTAVE_TRIAL) || defined(USB_CAPTURE)
+#ifdef USB_CAPTURE
+    data[25]=10; // Volatile USB settings, no preset storage
+    data[26]=usb_outputs;
+#else
+    data[25]=8+octave_split; // Trial-only status, no device storage.
+#endif
+#else
     data[25]=storage_state();
     data[26]=store_locked || save_failed ? 0 : 16-next_page;
+#endif
     for (unsigned i=0;i<28;i++) out[i]=data[i];
     for (unsigned i=0;i<4;i++)
         for (unsigned j=0;j<3;j++) out[9+i*4+j]=tone[i*3+j];

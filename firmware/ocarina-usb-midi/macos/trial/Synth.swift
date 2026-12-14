@@ -17,6 +17,41 @@ final class Synth {
     var remaining = 0
     var saving = false
 
+    var usbMask = 3
+    var usbDirty = false
+    var persistentUSB = false
+    var supportsUSB: Bool { storage == 10 || persistentUSB }
+    var canSaveUSB: Bool {
+        persistentUSB && usbDirty && remaining > 0 && !saving && (storage == 1 || storage == 2)
+    }
+
+    var usbLabel: String {
+        if saving { return "Saving…" }
+        if storage == 0 { return "Storage unavailable" }
+        if storage == 5 { return "Save unverified" }
+        if !usbDirty { return "USB settings saved" }
+        return remaining == 0 ? "Storage full" : "Save USB"
+    }
+
+    func saveUSB() {
+        guard canSaveUSB else { return }
+        saving = true
+        send(9, usbMask, remaining)
+    }
+
+    func setOutput(_ index: Int, enabled: Bool) {
+        guard supportsUSB, !saving, (0...1).contains(index) else { return }
+        send(7, index, enabled ? 1 : 0)
+    }
+
+    var supportsSplit: Bool { storage == 8 || storage == 9 }
+    var split: Bool { storage == 9 }
+
+    func setSplit(_ enabled: Bool) {
+        guard supportsSplit else { return }
+        send(6, 0, enabled ? 1 : 0)
+    }
+
     var saveLabel: String {
         if saving { return "Saving…" }
         switch storage {
@@ -50,6 +85,9 @@ final class Synth {
         values = []
         storage = 0
         remaining = 0
+        usbMask = 3
+        usbDirty = false
+        persistentUSB = false
         saving = false
         status = ""
     }
@@ -115,7 +153,7 @@ final class Synth {
         }
     }
 
-    private func receive(_ data: [UInt8]) {
+    func receive(_ data: [UInt8]) {
         for byte in data {
             if byte >= 248 { continue }
             if byte == 240 { bytes = [byte]; continue }
@@ -124,11 +162,20 @@ final class Synth {
                 defer { bytes = [] }
                 guard bytes.count == 20, bytes.prefix(6).elementsEqual([240,125,79,72,3,3]) else { continue }
                 let next = bytes[6..<18].map(Int.init)
-                guard [0,1,2,4,5].contains(bytes[18]), bytes[19]<=15 else { continue }
+                let code = Int(bytes[18]), slots = Int(bytes[19])
+                let persistent = (32...95).contains(code)
+                if persistent {
+                    guard [0,1,2,4,5].contains(code & 7), slots <= 16 else { continue }
+                } else {
+                    guard [0,1,2,4,5,8,9,10].contains(code), slots <= (code == 10 ? 3 : 15) else { continue }
+                }
                 guard zip(next, Self.limits).allSatisfy({ $0 <= $1 }) else { continue }
                 timeout?.cancel()
-                storage = Int(bytes[18])
-                remaining = Int(bytes[19])
+                persistentUSB = persistent
+                usbDirty = persistent && code >= 64
+                usbMask = persistent ? (code >> 3) & 3 : (code == 10 ? slots : 3)
+                storage = persistent ? code & 7 : code
+                remaining = code == 10 ? 0 : slots
                 saving = false
                 values = next
                 status = ""

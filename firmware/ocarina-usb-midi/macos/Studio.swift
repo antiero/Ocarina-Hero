@@ -49,7 +49,13 @@ struct SoundGraph: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let w = size.width, mid = (size.height-20)/2
+            guard size.width > 1, size.height > 50 else { return }
+            let w = size.width, mid = (size.height-38)/2
+            for x in stride(from: 0.0, to: w, by: 20) {
+                for y in stride(from: 10.0, to: mid*2, by: 20) {
+                    ctx.fill(Path(ellipseIn: CGRect(x:x,y:y,width:1.4,height:1.4)),with:.color(.white.opacity(0.16)))
+                }
+            }
             let weights = [values[3]+4,values[6]+4,10,values[4]+4]
             let total = Double(weights.reduce(0,+))
             let xs = (0...4).map { w * Double(weights.prefix($0).reduce(0,+))/total }
@@ -64,13 +70,16 @@ struct SoundGraph: View {
                 ctx.fill(Path(rect), with: .color(studioGold.opacity(i%2 == 0 ? 0.055 : 0.015)))
                 let title = ["Attack","Decay","Sustain","Release"][i]
                 ctx.draw(Text(title).font(.caption).foregroundColor(studioGold), at: CGPoint(x:rect.midX,y:mid*2+10))
+                let reading = ["\(1 << values[3]) ms","\(1 << values[6]) ms","\(values[7])%","\(1 << values[4]) ms"][i]
+                ctx.draw(Text(reading).font(.callout.bold()).foregroundColor(studioGold),at:CGPoint(x:rect.midX,y:mid*2+27))
+                ctx.fill(Path(ellipseIn:CGRect(x:x-3.5,y:mid-ys[i]*(mid-7)-3.5,width:7,height:7)),with:.color(studioGold))
                 for sign in [-1.0,1.0] {
                     var edge = Path()
                     edge.move(to: CGPoint(x:x,y:mid+sign*ys[i]*(mid-7)))
                     edge.addLine(to: CGPoint(x:xs[i+1],y:mid+sign*ys[i+1]*(mid-7)))
                     ctx.stroke(edge, with: .color(studioGold.opacity(sign < 0 ? 0.95 : 0.35)), lineWidth: 1)
                 }
-                let count = Int(width*3)
+                let count = max(1,Int(width*3))
                 for j in 0...count {
                     let t = Double(j)/Double(count)
                     let px = x + t*width
@@ -82,9 +91,26 @@ struct SoundGraph: View {
             }
             ctx.stroke(trace, with: .color(studioGold.opacity(0.8)), lineWidth: 1.2)
         }
-        .frame(height: 126).background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
+        .frame(height: 174).background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.12)) }
         .help("Illustration with compressed timing. Attack rises to the peak, decay settles to sustain, release fades after you lift.")
         .accessibilityElement().accessibilityLabel("Amplitude envelope")
         .accessibilityValue("Attack \(1 << values[3]) ms, decay \(1 << values[6]) ms, sustain \(values[7]) percent, release \(1 << values[4]) ms")
+    }
+}
+
+struct HeroWordmark: View {
+    private static let artwork = Bundle.main.url(forResource:"wordmark",withExtension:"png")
+        .flatMap { NSImage(contentsOf:$0) }
+
+    var body: some View {
+        Group {
+            if let artwork = Self.artwork {
+                Image(nsImage:artwork).resizable().scaledToFit()
+            } else {
+                Text("OCARINA HERO").font(.custom("Georgia-Bold",size:17)).tracking(1.2)
+                    .foregroundStyle(studioGold)
+            }
+        }.frame(width:176,height:24).accessibilityLabel("Ocarina Hero")
     }
 }
