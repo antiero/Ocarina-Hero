@@ -3,6 +3,13 @@
 	import { PAD_BITS, PADS, type PadId } from '#lib/engine/fingering.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Ocarina, { type PadState } from '#lib/ui/Ocarina.svelte';
+	import { onMount } from 'svelte';
+	import { headsetARSupported } from '#lib/xr/support.ts';
+
+	let arSupported = $state(false);
+	onMount(() => {
+		headsetARSupported().then((ok) => (arSupported = ok));
+	});
 
 	const padStates = $derived.by(() => {
 		const map: Partial<Record<PadId, PadState>> = {};
@@ -35,6 +42,9 @@
 		<a class="choice" href={resolve('/songbook')}>Songbook</a>
 		<a class="choice" href={resolve('/play')}>Play</a>
 		<a class="choice" href={resolve('/stage')}>Stage</a>
+		{#if arSupported}
+			<a class="choice" href={resolve('/xr')} title="See your notes around you in mixed reality">AR</a>
+		{/if}
 	</nav>
 
 	{#if session.hid === 'unsupported'}

@@ -18,13 +18,16 @@
 		"e2e": "playwright test"
 	},
 	"devDependencies": {
+		"@iwer/sem": "^2.9.2",
 		"@playwright/test": "^1.65.2",
 		"@sveltejs/adapter-auto": "^8.0.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.2.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/node": "^26.6.11",
+		"@types/three": "^0.187.0",
 		"@types/w3c-web-hid": "^1.0.7",
+		"iwer": "^2.9.2",
 		"jsdom": "^29.1.1",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
@@ -34,6 +37,7 @@
 	},
 	"dependencies": {
 		"@fontsource/cinzel": "^5.3.1",
-		"@fontsource/cormorant-garamond": "^5.3.1"
+		"@fontsource/cormorant-garamond": "^5.3.1",
+		"three": "^0.187.0"
 	}
 }

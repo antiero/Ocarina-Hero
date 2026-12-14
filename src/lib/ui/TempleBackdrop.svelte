@@ -3,7 +3,9 @@
 	import { session } from '#lib/session.svelte.ts';
 
 	const showStaff = $derived(
-		!page.url.pathname.includes('/practice/') && !page.url.pathname.includes('/stage')
+		!page.url.pathname.includes('/practice/') &&
+			!page.url.pathname.includes('/stage') &&
+			!page.url.pathname.includes('/xr')
 	);
 </script>
 

@@ -294,4 +294,16 @@ describe('createMidiIn', () => {
     inputs[0].emit([0x90, 62, 90], 30);
     expect(msgs).toHaveLength(1);
   });
+
+  it('inject delivers simulated messages to listeners without any MIDI access', () => {
+    const midiIn = createMidiIn({} as Navigator);
+    const msgs: unknown[] = [];
+    midiIn.onMessage((m) => msgs.push(m));
+    midiIn.inject({ type: 'on', midi: 69, velocity: 100, channel: 1, t: 5 });
+    midiIn.inject({ type: 'off', midi: 69, channel: 1, t: 9 });
+    expect(msgs).toEqual([
+      { type: 'on', midi: 69, velocity: 100, channel: 1, t: 5 },
+      { type: 'off', midi: 69, channel: 1, t: 9 }
+    ]);
+  });
 });
