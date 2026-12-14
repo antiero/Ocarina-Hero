@@ -25,6 +25,8 @@ export interface MidiIn {
   enable(): Promise<void>;
   onMessage(cb: (m: MidiInMessage) => void): () => void;
   onChange(cb: () => void): () => void;
+  /** Feed a message in as if a MIDI input sent it (used by the note simulator). */
+  inject(m: MidiInMessage): void;
 }
 
 const STORAGE_KEY = 'oh.midi.out';
@@ -267,6 +269,9 @@ export function createMidiIn(nav: Navigator = globalThis.navigator): MidiIn {
     onMessage(cb) {
       msgListeners.add(cb);
       return () => msgListeners.delete(cb);
+    },
+    inject(m) {
+      msgListeners.forEach((cb) => cb(m));
     },
     onChange(cb) {
       changeListeners.add(cb);

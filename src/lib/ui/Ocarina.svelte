@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { PAD_BITS, type PadId } from '#lib/engine/fingering.ts';
 	import { PAD_KEY_LABEL } from '#lib/engine/keyboard.ts';
+	import { OCARINA_BODY_PATH, OCARINA_MOUTH_PATH, OCARINA_SHINE_PATH, PADS_GEOM } from './ocarina-shape.ts';
 
 	export type PadState = 'cover' | 'ok' | 'need' | 'lift' | 'touch';
 
@@ -29,20 +30,6 @@
 	let lastMask = 0;
 	let lastPlay = false;
 
-	const PADS_GEOM: { id: PadId; cx: number; cy: number; r: number; finger: string; zelda: string }[] = [
-		{ id: 'left_index', cx: 24, cy: 30, r: 7, finger: '2', zelda: 'Y' },
-		{ id: 'left_middle', cx: 40, cy: 26, r: 7, finger: '3', zelda: 'X' },
-		{ id: 'left_ring', cx: 56, cy: 22, r: 7, finger: '4', zelda: 'A' },
-		{ id: 'left_pinky', cx: 69, cy: 15, r: 4.5, finger: '5', zelda: 'R' },
-		{ id: 'small_left', cx: 42, cy: 40, r: 4.5, finger: '3', zelda: 'L' },
-		{ id: 'right_index', cx: 80, cy: 44, r: 6.5, finger: '2', zelda: 'Y' },
-		{ id: 'small_right', cx: 81, cy: 29, r: 4.5, finger: '2', zelda: 'L' },
-		{ id: 'right_middle', cx: 92, cy: 38, r: 6, finger: '3', zelda: 'X' },
-		{ id: 'right_ring', cx: 104, cy: 33, r: 6, finger: '4', zelda: 'A' },
-		{ id: 'right_pinky', cx: 116, cy: 28, r: 6, finger: '5', zelda: 'R' },
-		{ id: 'left_thumb', cx: 22, cy: 70, r: 6, finger: '1', zelda: '−' },
-		{ id: 'right_thumb', cx: 64, cy: 70, r: 6, finger: '1', zelda: '+' }
-	];
 
 	function hitTest(clientX: number, clientY: number): PadId | 'play' | null {
 		if (!svgEl) return null;
@@ -153,7 +140,7 @@
 	</defs>
 
 	<path
-		d="M30 56 L38 80 L54 80 L60 54Z"
+		d={OCARINA_MOUTH_PATH}
 		fill="url(#{uid}-mouth)"
 		stroke="#2a3340"
 		stroke-width="1"
@@ -162,13 +149,13 @@
 		data-mouthpiece
 	/>
 	<path
-		d="M8 34 C8 12 40 6 70 8 C100 10 128 18 134 30 C128 40 100 52 70 58 C40 62 8 56 8 34Z"
+		d={OCARINA_BODY_PATH}
 		fill="url(#{uid}-body)"
 		stroke="#0b1d55"
 		stroke-width="1"
 	/>
 	<path
-		d="M18 22 C34 12 70 10 100 16"
+		d={OCARINA_SHINE_PATH}
 		fill="none"
 		stroke="#fff"
 		stroke-opacity="0.35"

@@ -4,8 +4,14 @@
 	import { PAD_BITS, primaryFingering, ZELDA_PADS, type PadId } from '#lib/engine/fingering.ts';
 	import { StageFollower } from '#lib/engine/follow.ts';
 	import { MotifWatcher } from '#lib/engine/motif.ts';
-	import { HORI_BOOK, pitches, REST, stageSettings, validateSong, type Song, type StageSettings } from '#lib/engine/songs.ts';
-	import { KEYS, load, save } from '#lib/engine/store.ts';
+	import {
+		allSongs,
+		effectiveStage as effectiveStageFor,
+		loadStageOverrides,
+		resolveSetlist
+	} from '#lib/engine/setlist.ts';
+	import { pitches, REST, type Song, type StageSettings } from '#lib/engine/songs.ts';
+	import { KEYS, save } from '#lib/engine/store.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import Flourish from '#lib/ui/Flourish.svelte';
 	import NoteLane from '#lib/ui/NoteLane.svelte';
@@ -13,28 +19,7 @@
 	import PlayModes from '#lib/ui/PlayModes.svelte';
 	import Setlist from '#lib/ui/Setlist.svelte';
 	import SongStageSettings from '#lib/ui/SongStageSettings.svelte';
-
-	const isObj = (x: unknown): x is Record<string, unknown> =>
-		typeof x === 'object' && x !== null && !Array.isArray(x);
-	const isStringArr = (x: unknown): x is string[] =>
-		Array.isArray(x) && x.every((v) => typeof v === 'string');
-
-	function allSongs(): Song[] {
-		const raw = load<unknown[]>(KEYS.mySongs, [], Array.isArray);
-		const mine: Song[] = [];
-		for (const item of raw) {
-			const r = validateSong(item);
-			if (typeof r !== 'string') mine.push(r);
-		}
-		return [...HORI_BOOK, ...mine];
-	}
-
-	function resolveSetlist(catalog: Song[]): Song[] {
-		const byId = new Map(catalog.map((s) => [s.id, s]));
-		const savedIds = load<string[]>(KEYS.setlist, [], isStringArr);
-		const list = savedIds.map((id) => byId.get(id)).filter((s): s is Song => Boolean(s));
-		return list.length > 0 ? list : [...HORI_BOOK];
-	}
+	import { headsetARSupported } from '#lib/xr/support.ts';
 
 	let catalog = $state<Song[]>([]);
 	let setlist = $state<Song[]>([]);
@@ -43,6 +28,7 @@
 	let followIndex = $state(0);
 	let flourishTitle = $state<string | null>(null);
 	let editingSong = $state<Song | null>(null);
+	let arSupported = $state(false);
 
 	let follower: StageFollower | null = null;
 	let watcher: MotifWatcher | null = null;
@@ -50,9 +36,7 @@
 	let lastPedalAt = -Infinity;
 
 	function effectiveStage(song: Song): StageSettings {
-		const bookIdx = HORI_BOOK.findIndex((s) => s.id === song.id);
-		const base = stageSettings(song, bookIdx >= 0 ? bookIdx : null);
-		return { ...base, ...overrides[song.id] };
+		return effectiveStageFor(song, overrides);
 	}
 
 	const currentSong = $derived(setlist[currentIndex] ?? null);
@@ -164,14 +148,11 @@
 	onMount(() => {
 		catalog = allSongs();
 		setlist = resolveSetlist(catalog);
-		overrides = load<Record<string, Partial<StageSettings>>>(
-			KEYS.stage,
-			{},
-			(x): x is Record<string, Partial<StageSettings>> => isObj(x)
-		);
+		overrides = loadStageOverrides();
 		rebuildWatcher();
 		activateSong(0);
 
+		headsetARSupported().then((ok) => (arSupported = ok));
 		document.documentElement.requestFullscreen?.().catch(() => {});
 		window.addEventListener('keydown', onKeyDown);
 
@@ -301,6 +282,15 @@
 		>
 			Listen
 		</button>
+		{#if arSupported && currentSong}
+			<a
+				class="pill"
+				href="{resolve('/xr')}?mode=stage&song={encodeURIComponent(currentSong.id)}"
+				title="Play this setlist in mixed reality"
+			>
+				AR
+			</a>
+		{/if}
 	</header>
 
 	<div class="workspace">
