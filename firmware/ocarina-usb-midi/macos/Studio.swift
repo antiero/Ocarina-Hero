@@ -91,7 +91,7 @@ struct SoundGraph: View {
             }
             ctx.stroke(trace, with: .color(studioGold.opacity(0.8)), lineWidth: 1.2)
         }
-        .frame(height: 174).background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
+        .frame(minHeight: 62, idealHeight: 148, maxHeight: 174).background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
         .overlay { RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.12)) }
         .help("Illustration with compressed timing. Attack rises to the peak, decay settles to sustain, release fades after you lift.")
         .accessibilityElement().accessibilityLabel("Amplitude envelope")

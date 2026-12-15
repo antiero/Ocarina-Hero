@@ -86,35 +86,28 @@ struct SoundPanel: View {
 
     private let groups = [[5,0,1,2],[3,6,7,4],[8,9,10,11]]
 
-    private func rows(_ indices: [Int]) -> some View {
-        ForEach(indices, id: \.self) { i in
-            if i == 5 {
-                HStack {
-                    Text("Waveform")
-                    Spacer()
-                    Picker("Waveform",selection: Binding(get: {
-                        values[5]
-                    },set: { synth.send(1,5,$0) })) {
-                        ForEach(waves.indices,id: \.self) { Text(waves[$0]).tag($0) }
-                    }.labelsHidden().frame(width: 120)
-                }.frame(height: 39)
+    private func control(_ index: Int) -> some View {
+        Group {
+            if index == 5 {
+                VStack(spacing: 5) {
+                    Text("Waveform").font(.callout)
+                    Picker("Waveform", selection: Binding(
+                        get: { values[5] }, set: { synth.send(1, 5, $0) }
+                    )) {
+                        ForEach(waves.indices, id: \.self) { Text(waves[$0]).tag($0) }
+                    }.labelsHidden()
+                }.frame(maxHeight: .infinity, alignment: .center)
             } else {
-                VStack(spacing: 1) {
-                    HStack {
-                        Text(labels[i])
-                        Spacer()
-                        Text(display(i,values[i])).monospacedDigit().foregroundStyle(studioGold)
-                    }
-                    Slider(value: Binding(get: {
-                        Double(values[i])
-                    },set: { synth.send(1,i,Int($0.rounded())) }), in: 0...Double(Synth.limits[i]))
-                        .accessibilityLabel(labels[i])
-                        .accessibilityValue(display(i,values[i]))
-                }.frame(height: 39)
-                .disabled((i==1 || i==2) && values[5] != 0)
-                .opacity((i==1 || i==2) && values[5] != 0 ? 0.4 : 1)
+                let harmonicUnavailable = (index == 1 || index == 2) && values[5] != 0
+                SynthKnob(
+                    title: labels[index], reading: display(index, values[index]),
+                    value: values[index], limit: Synth.limits[index],
+                    adjust: { synth.send(1, index, $0) }
+                )
+                .disabled(harmonicUnavailable)
+                .opacity(harmonicUnavailable ? 0.4 : 1)
             }
-        }
+        }.frame(maxWidth: .infinity)
     }
 
     private func preview(_ patch: Patch) -> some View {
@@ -137,7 +130,7 @@ struct SoundPanel: View {
                 if j == 0 { line.move(to: pt) } else { line.addLine(to: pt) }
             }
             ctx.stroke(line, with: .color(studioGold),lineWidth: 1.55)
-        }.frame(height: 26).padding(.horizontal,16).accessibilityHidden(true)
+        }.frame(height: 17).padding(.horizontal,10).accessibilityHidden(true)
     }
 
     private var factory: some View {
@@ -147,11 +140,12 @@ struct SoundPanel: View {
                 Button {
                     synth.recall(patch)
                 } label: {
-                    VStack(spacing: 7) {
+                    VStack(spacing: 4) {
                         preview(patch)
-                        Text(patch.name.capitalized).font(.system(size:14,weight: active ? .semibold : .medium))
+                        Text(patch.name.capitalized).font(.system(size:12,weight: active ? .semibold : .medium))
+                            .lineLimit(1)
                             .foregroundStyle(active ? studioGold : .white)
-                    }.frame(maxWidth:.infinity,minHeight:74)
+                    }.frame(maxWidth:.infinity,minHeight:49)
                     .background(active ? studioGold.opacity(0.15) : Color.white.opacity(0.04), in: .rect(cornerRadius:10))
                     .overlay { RoundedRectangle(cornerRadius:10).stroke(active ? studioGold : .white.opacity(0.16)) }
                     .contentShape(Rectangle())
@@ -161,38 +155,51 @@ struct SoundPanel: View {
     }
 
     private var controls: some View {
-        HStack(alignment:.top, spacing:22) {
-            ForEach(0..<3,id: \.self) { index in
-                VStack(alignment:.leading,spacing:12) {
-                    HStack {
-                        Image(systemName:["waveform","chart.xyaxis.line","waveform.path"][index])
-                            .foregroundStyle(studioGold)
-                        Text(["Tone","Envelope","Pitch & Vibrato"][index]).font(.system(size:17,weight:.semibold))
+        HStack(alignment: .top, spacing: 16) {
+            ForEach(groups.indices, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(
+                        ["Tone", "Envelope", "Pitch & Vibrato"][index],
+                        systemImage: ["waveform", "chart.xyaxis.line", "waveform.path"][index]
+                    ).font(.system(size: 15, weight: .semibold))
+                    Grid(horizontalSpacing: 8, verticalSpacing: 5) {
+                        GridRow {
+                            control(groups[index][0])
+                            control(groups[index][1])
+                        }
+                        GridRow {
+                            control(groups[index][2])
+                            control(groups[index][3])
+                        }
                     }
-                    rows(groups[index])
-                }.frame(maxWidth:.infinity)
-                if index != 2 { Divider() }
+                }.frame(maxWidth: .infinity)
+                if index != groups.indices.last { Divider() }
             }
-        }.frame(height:230,alignment:.top)
+        }.fixedSize(horizontal: false, vertical: true)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 18) {
-                factory
-                if synth.thumbMode != nil {
-                    Picker("Thumb pads", selection: Binding(
-                        get: { synth.thumbMode ?? 0 }, set: { synth.setThumbMode($0) }
-                    )) {
-                        ForEach(synth.availableThumbModes, id: \.self) { mode in
-                            Text(Synth.thumbModes[mode]).tag(mode)
-                        }
-                    }.fixedSize()
-                        .help("In Patch Selector, left steps back and right steps forward through factory patches.")
+            VStack(spacing: 10) {
+                HStack(spacing: 14) {
+                    factory
+                    if synth.thumbMode != nil {
+                        VStack(spacing: 3) {
+                            Text("Thumb pads").font(.caption)
+                            Picker("Thumb pads", selection: Binding(
+                                get: { synth.thumbMode ?? 0 }, set: { synth.setThumbMode($0) }
+                            )) {
+                                ForEach(synth.availableThumbModes, id: \.self) { mode in
+                                    Text(Synth.thumbModes[mode]).tag(mode)
+                                }
+                            }.labelsHidden()
+                                .help("In Patch Selector, left steps back and right steps forward through factory patches.")
+                        }.frame(width: 138)
+                    }
                 }
-                SoundGraph(values:values)
+                SoundGraph(values: values)
                 controls
-            }.padding(.horizontal,22).padding(.vertical,18)
+            }.padding(.horizontal, 22).padding(.vertical, 10)
             Divider()
             HStack(spacing: 12) {
                 Button("Reset",systemImage:"arrow.counterclockwise") { synth.send(2) }
@@ -232,6 +239,77 @@ struct SoundPanel: View {
             Button("Save") { store(Patch(name:name,values:values)) }
         } message: { Text("A matching name replaces your saved preset on this Mac.") }
         .alert("Couldn’t save or read the preset.",isPresented:$problem) { Button("OK") {} }
+    }
+}
+
+private struct SynthKnob: View {
+    let title: String
+    let reading: String
+    let value: Int
+    let limit: Int
+    let adjust: (Int) -> Void
+
+    @Environment(\.isEnabled) private var enabled
+    @State private var dragStart: Int?
+    @FocusState private var focused: Bool
+
+    private var fraction: Double { Double(value) / Double(limit) }
+
+    private func set(_ proposed: Int) {
+        let next = min(limit, max(0, proposed))
+        if enabled && next != value { adjust(next) }
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ZStack {
+                Circle().trim(from: 0, to: 0.75)
+                    .stroke(.white.opacity(0.18), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(135))
+                Circle().trim(from: 0, to: 0.75 * fraction)
+                    .stroke(studioGold, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(135))
+                Circle()
+                    .fill(.linearGradient(colors: [.white.opacity(0.15), .black.opacity(0.34)],
+                                          startPoint: .top, endPoint: .bottom))
+                    .overlay { Circle().strokeBorder(.white.opacity(0.18)) }
+                    .padding(5)
+                Capsule().fill(studioGold).frame(width: 2, height: 8)
+                    .offset(y: -11)
+                    .rotationEffect(.degrees(-135 + 270 * fraction))
+            }
+            .frame(width: 40, height: 40)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 2)
+                .onChanged { drag in
+                    focused = true
+                    if dragStart == nil { dragStart = value }
+                    if let dragStart {
+                        let delta = (drag.translation.width - drag.translation.height) * Double(limit) / 120
+                        set(dragStart + Int(delta.rounded()))
+                    }
+                }
+                .onEnded { _ in dragStart = nil })
+            Text(title).font(.callout).lineLimit(1)
+            Text(reading).font(.caption.monospacedDigit()).foregroundStyle(studioGold)
+        }
+        .focusable()
+        .focused($focused)
+        .onKeyPress(keys: [.upArrow, .rightArrow, .downArrow, .leftArrow]) { press in
+            set(value + (press.key == .upArrow || press.key == .rightArrow ? 1 : -1))
+            return .handled
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(reading)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: set(value + 1)
+            case .decrement: set(value - 1)
+            @unknown default: break
+            }
+        }
+        .help("Drag up or right to increase. Use the arrow keys when focused.")
     }
 }
 

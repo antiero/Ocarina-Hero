@@ -2,6 +2,16 @@
 
 **0.4.4 Patch Selector preview.** Choose **Patch Selector** under **Synth → Thumb pads** to cycle through the six factory sounds in Zelda Free Play. [Patch Selector controls](../guides/synth.md#patch-selector)
 
+## Synth controls
+
+Drag a knob up or right to increase its value, or use the arrow keys when it has focus. The waveform graph shrinks as you resize the window so the patches, knobs and save actions stay visible.
+
+| Default window | Compact window |
+| --- | --- |
+| ![Mac synth at its default size](../../../docs/screenshots/synth-mac.jpg) | ![Mac synth at its minimum size with all controls visible](../../../docs/screenshots/synth-compact.jpg) |
+
+## Firmware previews
+
 **0.4.3 Startup Chime preview.** The Ocarina plays a short chime at startup through its speaker, using the physical volume control.
 
 **Thumb pads.** Choose Pitch Shift, Extra L/R, Octave Shift or Disabled under **Synth → Thumb pads** for Zelda Free Play. **Save to Ocarina** stores the mode for startup. [Thumb pad controls](../guides/synth.md#thumb-pads)

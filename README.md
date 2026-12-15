@@ -71,6 +71,12 @@ To use it:
 | **Settings** | |
 | ![Settings for MIDI, sound and feel](docs/screenshots/settings.jpg) | |
 
+### Mac synth
+
+![Mac synth with factory patches, envelope graph and rotary controls](docs/screenshots/synth-mac.jpg)
+
+[Mac setup and compact window](firmware/ocarina-usb-midi/macos/README.md#synth-controls)
+
 ---
 
 ## The original HORI firmware as a USB HID device

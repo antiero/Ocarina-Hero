@@ -19,7 +19,8 @@ struct Installer: App {
             .windowResizability(.contentSize)
         #else
         Window("Ocarina Hero", id: "main") { Setup() }
-            .windowResizability(.contentSize)
+            .defaultSize(width: 900, height: 600)
+            .windowResizability(.contentMinSize)
             .windowStyle(.hiddenTitleBar)
         #endif
     }
@@ -244,45 +245,46 @@ struct Setup: View {
                     Spacer()
                 }
             } else {
-            VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Text("Device management").font(.custom("Georgia", size: 28))
-                Spacer()
-                InstrumentMark().frame(width: 112, height: 68)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        HStack {
+                            Text("Device management").font(.custom("Georgia", size: 28))
+                            Spacer()
+                            InstrumentMark().frame(width: 112, height: 68)
+                        }
+                        HStack(spacing: 10) {
+                            if busy { ProgressView().controlSize(.small) }
+                            if guidance.isEmpty {
+                                MouthpieceGuide()
+                            } else {
+                                Text(guidance).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }.padding(.horizontal, 5)
+                        actions
+                        if backup != nil && verified && !canInstall && !canRestore {
+                            Text("Unsupported layout. Use the official Windows updater to return to HORI 0.77.")
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        HStack {
+                            if !verified && message.isEmpty {
+                                Link("Get HORI 0.77", destination: URL(string: "https://stores.horiusa.com/nsx-261/firmware/")!).foregroundStyle(Color.accentColor)
+                            } else if message.isEmpty {
+                                Text("NSX-261").monospaced()
+                            }
+                            if !message.isEmpty {
+                                Text(message).fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                            }
+                            Spacer(minLength: 0)
+                            if let saved {
+                                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([saved]) }
+                                    .buttonStyle(.link).fixedSize()
+                            }
+                        }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, 5)
+                    }.padding(.horizontal, 54).disabled(busy)
+                }
             }
-            HStack(spacing: 10) {
-                if busy { ProgressView().controlSize(.small) }
-                if guidance.isEmpty {
-                    MouthpieceGuide()
-                } else {
-                    Text(guidance).fixedSize(horizontal: false, vertical: true)
-                }
-            }.padding(.horizontal, 5)
-            actions
-            if backup != nil && verified && !canInstall && !canRestore {
-                Text("Unsupported layout. Use the official Windows updater to return to HORI 0.77.")
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                if !verified && message.isEmpty {
-                    Link("Get HORI 0.77", destination: URL(string: "https://stores.horiusa.com/nsx-261/firmware/")!).foregroundStyle(Color.accentColor)
-                } else if message.isEmpty {
-                    Text("NSX-261").monospaced()
-                }
-                if !message.isEmpty {
-                    Text(message).fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-                Spacer(minLength: 0)
-                if let saved {
-                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([saved]) }
-                        .buttonStyle(.link).fixedSize()
-                }
-            }.font(.callout).foregroundStyle(.secondary).padding(.horizontal, 5)
-            }.padding(.horizontal, 54).disabled(busy)
-            Spacer()
-            }
-        }.frame(width: 900, height: 680)
+        }.frame(minWidth: 800, minHeight: 480)
         .background(RadialGradient(colors: [Color(red: 0.21, green: 0.14, blue: 0.055),
             Color(red: 0.06, green: 0.043, blue: 0.025)], center: .top, startRadius: 0, endRadius: 660))
         .foregroundStyle(Color(red: 0.95, green: 0.88, blue: 0.71))
