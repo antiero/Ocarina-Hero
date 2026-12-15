@@ -14,9 +14,9 @@ done
 xcodebuild -project "Ocarina Hero.xcodeproj" -scheme "Ocarina Hero" -configuration Release \
     -derivedDataPath "$PWD/build/USBPreview" OCARINA_PERSISTENT_USB=1 \
     OCARINA_SCRATCH="$OCARINA_SCRATCH" HORI_UPDATER="$HORI_UPDATER" \
-    MARKETING_VERSION=0.4.4 CURRENT_PROJECT_VERSION=13 OCARINA_SIGN_ID="$OCARINA_SIGN_ID" build
+    MARKETING_VERSION=0.4.5 CURRENT_PROJECT_VERSION=14 OCARINA_SIGN_ID="$OCARINA_SIGN_ID" build
 app="build/USBPreview/Build/Products/Release/Ocarina Hero.app"
-zip="build/Ocarina-Hero-0.4.4-preview-macOS-arm64.zip"
+zip="build/Ocarina-Hero-0.4.5-preview-macOS-arm64.zip"
 if [[ "$OCARINA_SIGN_ID" != "-" ]]; then
     codesign --force --options runtime --timestamp --sign "$OCARINA_SIGN_ID" "$app"
 fi

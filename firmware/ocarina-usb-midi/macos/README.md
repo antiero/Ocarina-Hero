@@ -4,6 +4,8 @@
 
 ## Synth controls
 
+The [0.4.5 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.5) adds the rotary layout and a resizable Synth window. It uses the same firmware as 0.4.4.
+
 Drag a knob up or right to increase its value, or use the arrow keys when it has focus. The waveform graph shrinks as you resize the window so the patches, knobs and save actions stay visible.
 
 | Default window | Compact window |
@@ -76,7 +78,7 @@ For the current USB Synth preview, build and notarize from this directory.
 
 ```sh
 ./build-usb-preview.sh
-OCARINA_PERSISTENT_USB=1 ./notarize.sh build/Ocarina-Hero-0.4.4-preview-macOS-arm64.zip
+OCARINA_PERSISTENT_USB=1 ./notarize.sh build/Ocarina-Hero-0.4.5-preview-macOS-arm64.zip
 ```
 
 

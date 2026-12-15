@@ -9,7 +9,7 @@ if not USB_PROFILE:
 prepare(os.environ["HORI_UPDATER"])
 if digest((ROOT/"isd/uc03loader.bin").read_bytes()) != LOADER:
     raise SystemExit("Wrong reader")
-kit = ROOT/"Ocarina-Hero-0.4.4-preview-Qt-source.zip"
+kit = ROOT/"Ocarina-Hero-0.4.5-preview-Qt-source.zip"
 files = {
     "desktop": (HERE, ["app.py","engine.py","prep.py","pack.py","windows_disk.py",
                        "usb_settings.py","test_engine.py","test_ui.py","test_usb_settings.py",
