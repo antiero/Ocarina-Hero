@@ -5,7 +5,10 @@ from release import template, digest, LOADER, restore, extract_tables
 import os
 
 here = Path(__file__).resolve().parent
-out = here / "build/resources"
+persistent = os.getenv("OCARINA_PERSISTENT_USB") == "1"
+out = here / ("build/usb-resources" if persistent else "build/resources")
+if persistent:
+    synth_layout.use_usb_candidate()
 sdk = Path(os.environ.get("OCARINA_SCRATCH") or here.parent / "toolchain") / "fw-AD16N"
 loader = (sdk / "sdk/apps/app/post_build/uc03/uc03loader.bin").read_bytes()
 if digest(loader) != LOADER:
@@ -13,6 +16,10 @@ if digest(loader) != LOADER:
 tables = extract_tables(os.environ["HORI_UPDATER"])
 out.mkdir(parents=True, exist_ok=True)
 for name, directory in [("ram", "build-ram"), ("flash", "build"), ("synth_ram", "build-ram/synth"), ("synth_flash", "build/synth")]:
+    if persistent and name == "synth_ram":
+        directory = "build-ram/audio"
+    if persistent and name == "synth_flash":
+        directory = "build/persistent-usb"
     image = (here.parent / "sdk-midi" / directory / "probe.bin").read_bytes()
     stripped = template(name, image)
     if restore(name, stripped, tables) != image:

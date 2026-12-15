@@ -35,3 +35,32 @@ class SynthTest(unittest.TestCase):
                     self.assertEqual(plain[256:256+len(image)], image)
             self.assertEqual(usb.data, stock)
             self.assertEqual(usb.sectors, list(layout.ORDER)*2)
+
+    @unittest.skipUnless(os.getenv("OCARINA_PERSISTENT_USB") == "1", "Build the opt-in USB candidate")
+    def test_persistent_usb_upgrade(self):
+        from unittest.mock import patch
+        from release import IMAGES, extract_tables, restore, template
+        path = os.environ["HORI_UPDATER"]
+        stock, _ = stock_package(path)
+        stock = stock.ljust(layout.SIZE, b"\xff")
+        old = layout.prefixes(path, Path("../sdk-midi/build/synth/probe.bin").read_bytes())
+        previous = layout.plan(stock, "install", old["install"])
+        candidate = Path("../sdk-midi/build/persistent-usb/probe.bin").read_bytes()
+        with patch.dict(IMAGES), patch.dict(layout.TARGETS):
+            layout.use_usb_candidate()
+            blank = template("synth_flash", candidate)
+            self.assertEqual(restore("synth_flash", blank, extract_tables(path)), candidate)
+            targets = layout.prefixes(path, candidate)
+            with self.assertRaises(ValueError):
+                layout.validate_target("install", old["install"])
+            for before in [stock, previous]:
+                usb = Loopback(before)
+                usb.data[0x36000:0x36004] = b"OHs2"
+                tail = bytes(usb.data[layout.END:])
+                for action, target in targets.items():
+                    io = SynthFlashUSB(usb, action, target)
+                    layout.execute(io, action, target, digest(usb.data))
+                    self.assertEqual(usb.data[layout.END:], tail)
+                self.assertEqual(usb.data[:layout.END], stock[:layout.END])
+                self.assertEqual(usb.sectors, list(layout.ORDER)*2)
+        self.assertEqual(layout.TARGETS["install"], layout.SYNTH_030)

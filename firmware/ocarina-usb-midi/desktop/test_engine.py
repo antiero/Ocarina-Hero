@@ -24,7 +24,7 @@ class Disk:
             assert size == 128
             return self.data[offset:offset+size]
         if cmd[:2] == b"\xfb\x01":
-            assert offset in (8192, 12288, 16384)
+            assert offset in range(engine.START,engine.END,4096)
             self.erases.append(offset)
             self.data[offset:offset+4096] = b"\xff"*4096
             return cmd
@@ -56,8 +56,9 @@ class Offline(unittest.TestCase):
         self.assertEqual(self.disk.data,engine.plan(self.stock,"install",self.targets["install"]))
         self.run_plan("restore",self.disk.data)
         self.assertEqual(self.disk.data,self.stock)
-        self.assertEqual(self.disk.erases,[12288,16384,8192]*2)
-        self.assertEqual(self.disk.pages,96)
+        order = [20480,24576,12288,16384,8192] if engine.USB_PROFILE else [12288,16384,8192]
+        self.assertEqual(self.disk.erases,order*2)
+        self.assertEqual(self.disk.pages,len(order)*32)
 
     def test_mismatch(self):
         with self.assertRaises(ValueError):
@@ -86,3 +87,27 @@ class Offline(unittest.TestCase):
             with self.assertRaises(ValueError):
                 engine.backup(Path(folder),lambda _: None)
             self.assertEqual(list(Path(folder).iterdir()),[])
+
+    @unittest.skipUnless(engine.USB_PROFILE,"USB preview")
+    def test_upgrade(self):
+        self.assertEqual(engine.operation(self.stock,self.targets),"install")
+        new=engine.plan(self.stock,"install",self.targets["install"])
+        self.assertEqual(engine.operation(new,self.targets),"restore")
+        with self.assertRaises(ValueError):
+            engine.operation(bytes(len(new)),self.targets)
+
+    @unittest.skipUnless(engine.USB_PROFILE,"USB preview")
+    def test_supported_upgrades(self):
+        from layout import build_prefixes
+        from synth_layout import SYNTH_030, SONG_023
+        for build, expected in [("build",SONG_023),("build/synth",SYNTH_030)]:
+            image = engine.HERE.parent/"sdk-midi"/build/"probe.bin"
+            if not image.exists():
+                self.skipTest("Local historical images unavailable")
+            prefix=build_prefixes(os.environ["HORI_UPDATER"],image.read_bytes(),engine.END)["install"]
+            self.assertEqual(engine.digest(prefix),expected)
+            before=self.stock[:engine.START]+prefix+self.stock[engine.END:]
+            self.assertEqual(engine.operation(before,self.targets),"install")
+            self.disk.data[:]=before
+            self.run_plan("install",before)
+            self.assertEqual(self.disk.data[engine.END:],before[engine.END:])

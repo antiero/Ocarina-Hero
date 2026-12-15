@@ -3,6 +3,9 @@
 #endif
 #define REG(a) (*(volatile u32 *)(a))
 static volatile u32 ring[256] __attribute__((aligned(16)));
+#ifdef USB_CAPTURE
+#include "startup_chime.h"
+#endif
 static void settle(u32 ms){
     while(ms--){wdt_clear();delay(10000);}
 }
@@ -54,6 +57,9 @@ static int amplitude, sounding = -1;
 
 static void speaker_note(int note) {
     if (sounding == note) return;
+#ifdef USB_CAPTURE
+    if (note >= 0) startup_chime_cancel();
+#endif
     sounding = note;
     if (note >= 57 && note <= 81) increment = steps[note - 57];
 }
@@ -83,8 +89,25 @@ static void speaker_fill(void) {
         int sample = sine[phase >> 24] + (sine[(phase >> 23) & 255] >> 4);
         int v = (sample * amplitude) >> 9;
 #endif
+#ifdef USB_CAPTURE
+#ifndef PERSISTENT_USB
+        /* Diagnostic signal goes only to USB and expires automatically. */
+        if (capture_remaining) {
+            capture_push(sine[(capture_test++ & 63) << 2]);
+            --capture_remaining;
+        } else
+#endif
+        capture_push(v);
+#endif
+#ifdef LIVE_AUDIO
+        if (live_until) v=0;
+#endif
         ring[(w+i)&255] = ((u32)v & 65535u) | ((u32)v << 16);
     }
+#ifdef USB_CAPTURE
+    /* The cue shares the analogue volume path and bypasses USB capture. */
+    startup_chime_fill(w, frames >> 5);
+#endif
     JL_AUDIO->DAC_SWN = 32;
     frames += 32;
 }
@@ -92,5 +115,22 @@ static void speaker_fill(void) {
 /* One block is one millisecond. Catch up after a slow byte without
  * waiting on the hardware or starving USB if the DAC stalls. */
 static void speaker_service(void) {
-    for (int i=0; i<4 && JL_AUDIO->DAC_SWN>=32; ++i) speaker_fill();
+#ifdef LIVE_AUDIO
+    if (live_mode&1) capture_service();
+#elif defined(PERSISTENT_USB)
+    capture_service();
+#endif
+    for (int i=0; i<4 && JL_AUDIO->DAC_SWN>=32; ++i) {
+        speaker_fill();
+#ifdef LIVE_AUDIO
+        if (live_mode&1) capture_service();
+#elif defined(PERSISTENT_USB)
+        capture_service();
+#endif
+    }
+#ifdef USB_CAPTURE
+    /* Also called between touch controller bytes while SCL is low.
+     * A whole touch transaction can exceed one USB frame. */
+    capture_service();
+#endif
 }

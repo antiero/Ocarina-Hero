@@ -6,10 +6,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from engine import ROOT, HERE, LOADER, digest, prepare
+from engine import ROOT, HERE, LOADER, digest, prepare, ARTIFACTS, USB_PROFILE
 
 MAC_ZIP = "d615530a86d509acff5030d73dd4310e54f2f766953b712ef9492d2bbc51d6e0"
-FILES = ("ram.template", "flash.template", "isd/uc03loader.bin", "Jieli-LICENSE.txt")
+if USB_PROFILE:
+    MAC_ZIP = "e7f5060a53078cfdf01a201d5e36f549c61dc34d133d04213a7730b9d23bf19f"
+FILES = (*ARTIFACTS, "isd/uc03loader.bin", "Jieli-LICENSE.txt")
 
 
 def release_files(path):
@@ -17,8 +19,8 @@ def release_files(path):
 
     data = path.read_bytes()
     if digest(data) != MAC_ZIP:
-        raise ValueError("Expected the original Ocarina-MIDI-0.2.3-macOS-arm64.zip from GitHub.")
-    base = "Ocarina MIDI.app/Contents/"
+        raise ValueError("Unexpected ZIP for the selected release profile.")
+    base = "Ocarina Hero.app/Contents/" if USB_PROFILE else "Ocarina MIDI.app/Contents/"
     with ZipFile(io.BytesIO(data)) as archive, TemporaryDirectory() as tmp:
         helper = Path(tmp) / "device"
         helper.write_bytes(archive.read(base + "Helpers/device"))
@@ -40,11 +42,11 @@ def local_files(source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", type=Path, help="Unmodified Mac 0.2.3 ZIP")
+    parser.add_argument("--release", type=Path, help="Pinned Mac ZIP for this build profile")
     args = parser.parse_args()
     if not os.environ.get("HORI_UPDATER"):
         parser.error("Set HORI_UPDATER to the official NSX-261 update_V077.exe path.")
-    source = Path(os.getenv("OCARINA_RESOURCES", HERE.parent / "macos/build/resources"))
+    source = Path(os.getenv("OCARINA_RESOURCES", HERE.parent / "macos/build" / ("usb-resources" if USB_PROFILE else "resources")))
     files = release_files(args.release) if args.release else local_files(source)
     if digest(files["isd/uc03loader.bin"]) != LOADER:
         raise ValueError("Wrong reader.")

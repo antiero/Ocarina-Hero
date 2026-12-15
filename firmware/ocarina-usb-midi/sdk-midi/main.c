@@ -29,7 +29,13 @@ void _log(int level, const char *fmt, ...) { (void)level; (void)fmt; }
 
 void usb_mdelay(u32 ms) { while(ms--) { wdt_clear(); delay(1000); } }
 void usb_slave_suspend_resume_init(usb_dev id) { (void)id; }
+#ifdef USB_CAPTURE
+#include "usb_capture.h"
+#endif
 void usb_slave_reset(usb_dev id) {
+#ifdef USB_CAPTURE
+    capture_alt=0;
+#endif
     usb_g_ep_config(id, 1 | USB_DIR_IN, USB_ENDPOINT_XFER_BULK, 0,
                     usb_get_ep_buffer(id, 1 | USB_DIR_IN), 64);
     usb_g_ep_config(id, 1, USB_ENDPOINT_XFER_BULK, 0,
@@ -101,6 +107,11 @@ static int i2c_write_byte(u8 b) {
     for (int i = 0; i < 8; i++) {
         if (b & 0x80) sda_h(); else sda_l();
         scl_h(); scl_l();
+#ifdef LIVE_AUDIO
+        if (i==3 && (live_mode&1)) capture_service();
+#elif defined(PERSISTENT_USB)
+        if (i==3) capture_service();
+#endif
         b <<= 1;
     }
     sda_h(); i2c_delay();
@@ -120,6 +131,11 @@ static u8 i2c_read_byte(int ack) {
         scl_h();
         if (sda_r()) b |= 1;
         scl_l();
+#ifdef LIVE_AUDIO
+        if (i==3 && (live_mode&1)) capture_service();
+#elif defined(PERSISTENT_USB)
+        if (i==3) capture_service();
+#endif
     }
     if (ack) sda_l(); else sda_h();
     scl_h(); scl_l();
@@ -142,8 +158,6 @@ static int read_touch_mask(u16 *out_mask) {
     return 1;
 }
 
-#define ZELDA_NOTE_MASK 0x0F6Fu /* All 10 top pads (excluding lt=bit7, rt=bit4) */
-#define THUMBS_ONLY_MASK 0x0090u /* lt (bit7) + rt (bit4) with all 10 top pads open */
 
 typedef struct { u16 mask; u8 midi; } Fingering;
 static const Fingering HORI_FINGERINGS[] = {
@@ -168,26 +182,7 @@ static int lookup_hori(u16 mask) {
  * Mirrored left/right pads so tapping either side plays the note immediately,
  * with left_thumb (-1 semitone) and right_thumb (+1 semitone) pitch bends.
  */
-static int lookup_zelda(u16 mask) {
-    static const struct { u16 pads; u8 midi; } ZNOTES[5] = {
-        { (1u << 6)  | (1u << 0), 62 }, /* L: small_left / small_right -> D4 (62) */
-        { (1u << 11) | (1u << 3), 65 }, /* R: left_pinky / right_pinky -> F4 (65) */
-        { (1u << 10) | (1u << 2), 69 }, /* A: left_ring  / right_ring  -> A4 (69) */
-        { (1u << 8)  | (1u << 5), 71 }, /* Y: left_index / right_index -> B4 (71) */
-        { (1u << 9)  | (1u << 1), 74 }, /* X: left_mid   / right_mid   -> D5 (74) */
-    };
-    int hit = -1;
-    for (int i = 0; i < 5; i++) {
-        if (mask & ZNOTES[i].pads) {
-            if (hit >= 0) return -1;
-            hit = (int)ZNOTES[i].midi;
-        }
-    }
-    if (hit < 0) return -1;
-    int down = (mask >> 7) & 1; /* left_thumb:  -1 semitone */
-    int up   = (mask >> 4) & 1; /* right_thumb: +1 semitone */
-    return hit + up - down;
-}
+#include "free_play.h"
 
 static void send_usb_midi(u8 cin, u8 status, u8 d1, u8 d2) {
     struct usb_device_t *dev = usb_id2device(0);
@@ -208,11 +203,21 @@ static const uint8_t dev_desc[] __attribute__((section(".data"))) = {
 
 static const uint8_t cfg_desc[] __attribute__((section(".data"))) = {
     /* Config Descriptor (9) */
+#ifdef USB_CAPTURE
+    9, 2, 175, 0, 3, 1, 0, 0x80, 50,
+#else
     9, 2, 101, 0, 2, 1, 0, 0x80, 50,
+#endif
     /* Interface 0: Audio Control (9) */
     9, 4, 0, 0, 0, 1, 1, 0, 0,
     /* Class-specific AC Interface (9) */
+#ifdef USB_CAPTURE
+    10, 0x24, 1, 0, 1, 31, 0, 2, 1, 2,
+    12, 0x24, 2, 1, 0x13, 7, 0, 1, 0, 0, 0, 0, /* synthesizer */
+    9, 0x24, 3, 2, 1, 1, 0, 1, 0, /* USB streaming */
+#else
     9, 0x24, 1, 0x00, 0x01, 9, 0, 1, 1,
+#endif
     /* Interface 1: MIDI Streaming (9) */
     9, 4, 1, 0, 2, 1, 3, 0, 0,
     /* Class-specific MS Interface (7) */
@@ -233,7 +238,18 @@ static const uint8_t cfg_desc[] __attribute__((section(".data"))) = {
     9, 5, 0x81, 2, 64, 0, 0, 0, 0,
     /* Class-specific MS Bulk IN (5) */
     5, 0x25, 1, 1, 3,
+#ifdef USB_CAPTURE
+    9, 4, 2, 0, 0, 1, 2, 0, 0,
+    9, 4, 2, 1, 1, 1, 2, 0, 0,
+    7, 0x24, 1, 2, 1, 1, 0,
+    11, 0x24, 2, 1, 1, 2, 16, 1, 0, 0x7d, 0,
+    9, 5, 0x83, 0x0d, 64, 0, 1, 0, 0, /* synchronous, 32 mono samples */
+    7, 0x25, 1, 0, 0, 0, 0,
+#endif
 };
+#ifdef USB_CAPTURE
+_Static_assert(sizeof(cfg_desc)==175, "USB configuration length");
+#endif
 
 static const uint8_t str0[] __attribute__((section(".data"))) = { 4, 3, 0x09, 0x04 };
 static const uint8_t str1[] __attribute__((section(".data"))) = { 10, 3, 'H',0,'O',0,'R',0,'I',0 };
@@ -256,6 +272,9 @@ u32 set_descriptor(usb_dev id, u32 cls, u8 *p, u32 max_len) {
     ++TRACE_WORDS[17];
 #endif
     (void)id; (void)cls;
+#ifdef USB_CAPTURE
+    for (unsigned i=0;i<3;i++) usb_set_interface_hander(id,i,capture_request);
+#endif
     /* Keep a branch/volatile limit here while checking r1 compatibility.
        The generic compiler otherwise emits a runtime umin instruction. */
     volatile u32 n=sizeof(cfg_desc); if(n>max_len) n=max_len;
@@ -389,7 +408,9 @@ int main(void) {
     ocarina_trace_finish();
 #else
 #ifdef SYNTH_TRIAL
+#if !defined(USB_CAPTURE) || defined(PERSISTENT_USB)
     preset_startup();
+#endif
 #endif
     i2c_init();
     perform();

@@ -1,6 +1,6 @@
-# Ocarina Synth 0.3.0
+# Ocarina Synth
 
-The [0.3.1 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.1) brings the sound editor and firmware tools together in **Ocarina Hero**. The synth runs on the NSX-261 and shapes the built-in speaker and headphone signal. Normal USB MIDI notes still go to your DAW. The 0.2.3 download and Qt installer provide Song Mode without the synth editor.
+The [0.4.1 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.1) brings the sound editor and firmware tools together in **Ocarina Hero**. The synth runs on the NSX-261 and shapes the built-in speaker and headphone signal. Normal USB MIDI notes still go to your DAW. The 0.2.3 download and Qt installer provide Song Mode without the synth editor.
 
 ## Play a sound
 
@@ -29,12 +29,29 @@ Attack, decay and release run from 1 to 1024 ms in powers of two. Try Glass bell
 - **Vibrato** runs at 1–10 Hz with up to 50 cents of depth. Set depth to zero to check tuning.
 - **Transpose** spans one octave either way. **Fine tune** spans ±50 cents. Both change local audio while outgoing MIDI retains the played note. The nominal reference is A4 at 440 Hz.
 
+## Octave Split
+
+On USB Synth firmware that exposes **Octave Split**, it starts on and lowers the five left-hand note pads by an octave in Zelda Free Play. USB MIDI, the speaker and headphones play the same shifted notes. The right-hand pads keep their usual octave. Turn Octave Split off and choose **Save to Ocarina** to start in mirrored mode.
+
+## Thumb pads
+
+**Thumb pads** applies in Zelda Free Play on firmware that exposes the control.
+
+| Setting | Left thumb | Right thumb |
+| --- | --- | --- |
+| Pitch Shift | Lower a held note one semitone | Raise a held note one semitone |
+| Extra L/R | Play bass D (D3) | Play bass F (F3) |
+| Octave Shift | Step down one octave | Step up one octave |
+| Disabled | Inactive | Inactive |
+
+Octave Shift moves both hands and stops at two octaves from the starting tuning in either direction. Each pad press steps once. The octave offset starts at zero after power-up or when switching thumb pad modes. **Save to Ocarina** stores the selected mode on firmware with preset storage. RAM trials keep it until unplugged.
+
 ## Keep your sound
 
 **Save preset** on the Mac or the browser’s local save keeps a named copy in that editor. Export JSON and import it in the other editor to transfer a sound. Matching names replace a local copy. Export any presets from the separate trial app before switching.
 
-**Save to Ocarina** stores the twelve settings as the startup sound. Keep USB connected until **Saved on Ocarina** appears. The preset name stays local. Choosing a preset, moving a slider or resetting the live sound does not write flash.
+**Save to Ocarina** stores the startup sound, including Octave Split on supported firmware. Keep USB connected until **Saved on Ocarina** appears. The preset name stays local. Choosing a preset, moving a slider or resetting the live sound does not write flash.
 
-Device saving is experimental and only available on instruments with an existing valid trial record. A normal fresh installation leaves this storage uninitialised. Use local presets if storage is unavailable or full. The firmware appends to sixteen pages without erasing them. The initial record leaves fifteen more saves. A failed check locks further writes. Reconnect and read the sound before retrying. Restoring HORI firmware preserves this region but removes synth playback.
+The persistent USB Synth firmware can save to an empty preset sector or use existing valid records. Older synth firmware requires a valid trial record. Use local presets if storage is unavailable or full. The firmware appends to sixteen pages without erasing them. The initial record leaves fifteen more saves. A failed check locks further writes. Reconnect and read the sound before retrying. Restoring HORI firmware preserves this region but removes synth playback.
 
 See the [SysEx reference](../macos/trial/README.md#trial-protocol) for message bytes, parameter order and storage states.

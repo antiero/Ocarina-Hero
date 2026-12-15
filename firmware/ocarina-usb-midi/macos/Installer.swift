@@ -15,7 +15,7 @@ struct Installer: App {
     @NSApplicationDelegateAdaptor(Lifecycle.self) var lifecycle
     var body: some Scene {
         #if SYNTH_TRIAL
-        Window("Ocarina Synth", id: "main") { SynthTrial() }
+        Window("Ocarina Hero · RAM Trial", id: "main") { SynthTrial() }
             .windowResizability(.contentSize)
         #else
         Window("Ocarina Hero", id: "main") { Setup() }
@@ -114,6 +114,7 @@ struct Setup: View {
     @State private var pending = ""
     @State private var confirming = false
     @State private var temporary = false
+    @State private var showingUSB = false
 
     private var busy: Bool { activity != nil }
     private var ready: Bool { !reconnect && connection == .update }
@@ -122,8 +123,23 @@ struct Setup: View {
         SHA256.hash(data: currentPrefix).map { String(format: "%02x", $0) }.joined() ==
         "2807d562cb825e4c6fa52cccb8f0b0321fdd8d7b259bcebd817353de1a1e80a8"
     }
-    private var canRestore: Bool { verified && (currentPrefix == installImage || song023) }
-    private var canInstall: Bool { verified && (currentPrefix == stockImage || song023) }
+    private var usbCandidate: Bool {
+        SHA256.hash(data: installImage).map { String(format: "%02x", $0) }.joined() ==
+        "ad07ebda298a11e39a6924464d0fcdce156260d6e05649475f89ff8233f81df5"
+    }
+    private var upgradeFromSynth: Bool {
+        let hash = SHA256.hash(data: currentPrefix).map { String(format: "%02x", $0) }.joined()
+        return usbCandidate && [
+            "c97c69f91bbfb2025f4d234fe2fed94f5f50277fbdd008efc8d4b34386d1cf59",
+            "48e9d4a0b86b798e046f72f517a97ac1d8d5bd52205a516fd87c4c5643b7f87a",
+            "3c658a92970855208cb05a225f09625ee9b2d6c88872a8a2a1d260cea6d3f505",
+            "4bd44f8d56a42d8072df1a4175e859b4710124fe4d25e731449cd342a3cc4246",
+            "5710896fca0783ced5f83377e75d0c9e21d91e516dc9d96cda8ede37c409ecc5"
+        ].contains(hash)
+    }
+    private var installName: String { usbCandidate ? "USB Synth Preview" : "Synth 0.3.0" }
+    private var canRestore: Bool { verified && (currentPrefix == installImage || song023 || upgradeFromSynth) }
+    private var canInstall: Bool { verified && (currentPrefix == stockImage || song023 || upgradeFromSynth) }
     private var guidance: String {
         if let activity { return activity }
         if connection == .midi && temporary {
@@ -137,7 +153,7 @@ struct Setup: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image("wordmark").resizable().scaledToFit().frame(width: 202)
+            HeroWordmark()
                 .shadow(color: studioGold.opacity(0.32), radius: 6)
                 .accessibilityLabel("Ocarina Hero")
             Spacer()
@@ -147,6 +163,13 @@ struct Setup: View {
             }.pickerStyle(.segmented).labelsHidden().frame(width: 208)
                 .disabled(busy || synth.saving)
             Spacer()
+            if !firmware && synth.supportsUSB {
+                Button("USB", systemImage: "cable.connector") { showingUSB.toggle() }
+                    .help("USB MIDI and audio outputs")
+                    .popover(isPresented: $showingUSB) {
+                        USBSettings(synth: synth)
+                    }
+            }
             Circle().fill(ready || connection == .midi || connection == .stock ? Color.green : .secondary)
                 .frame(width: 7, height: 7)
             Text(connection == .midi ? "NSX-261" : connection.rawValue).font(.callout)
@@ -178,15 +201,15 @@ struct Setup: View {
                 run("backup", label: "Comparing two reads. Keep USB connected.")
             }
             Divider().padding(.leading, 55)
-            InstallerRow(symbol: "music.note", title: "Try Synth 0.3.0",
-                         detail: "Run in RAM until you unplug.", button: "Try now",
+            InstallerRow(symbol: "music.note", title: usbCandidate ? "Try USB Synth" : "Try Synth 0.3.0",
+                         detail: usbCandidate ? "USB settings reset when unplugged." : "Run in RAM until you unplug.", button: "Try now",
                          enabled: ready && verified, primary: backup != nil) {
-                run("try", input: tables, label: "Loading Synth 0.3.0. Keep USB connected.")
+                run("try", input: tables, label: "Loading synth into RAM. Keep USB connected.")
             }
             if canInstall {
                 Divider()
-                InstallerRow(symbol: "arrow.down.to.line", title: "Install Synth 0.3.0",
-                             detail: "Keep synth editing, MIDI and songs after unplugging.",
+                InstallerRow(symbol: "arrow.down.to.line", title: "Install \(installName)",
+                             detail: usbCandidate ? "Save USB outputs and sound on the ocarina." : "Keep synth editing, MIDI and songs after unplugging.",
                              button: "Install…", enabled: ready && backup != nil) { confirm("install") }
             }
             if canRestore {
@@ -259,7 +282,7 @@ struct Setup: View {
             }.padding(.horizontal, 54).disabled(busy)
             Spacer()
             }
-        }.frame(width: 900, height: 640)
+        }.frame(width: 900, height: 680)
         .background(RadialGradient(colors: [Color(red: 0.21, green: 0.14, blue: 0.055),
             Color(red: 0.06, green: 0.043, blue: 0.025)], center: .top, startRadius: 0, endRadius: 660))
         .foregroundStyle(Color(red: 0.95, green: 0.88, blue: 0.71))
@@ -273,7 +296,7 @@ struct Setup: View {
         }
         .onDisappear { synth.close() }
         .interactiveDismissDisabled(busy)
-        .alert(pending == "install" ? "Install Synth 0.3.0 permanently?" : "Restore HORI 0.77?", isPresented: $confirming) {
+        .alert(pending == "install" ? "Install \(installName) permanently?" : "Restore HORI 0.77?", isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
             Button(pending == "install" ? "Install permanently" : "Restore permanently", role: .destructive) {
                 writeFirmware()
@@ -362,7 +385,7 @@ struct Setup: View {
                     backup = nil
                     currentPrefix = Data()
                     guard data.count == 64 else { throw CocoaError(.fileReadCorruptFile) }
-                    let name = action == "install" ? "Synth 0.3.0" : "HORI 0.77"
+                    let name = action == "install" ? installName : "HORI 0.77"
                     message = "\(name) verified on flash. Reconnect without pressing the mouthpiece button."
                 case "export":
                     guard let destination, data.count == 9564 else { throw CocoaError(.fileReadCorruptFile) }

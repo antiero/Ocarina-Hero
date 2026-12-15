@@ -6,7 +6,11 @@ static int pitch=69, start_level, attacking, last_key=-1;
 static const short *oscillator;
 
 static unsigned synth_pitch(int key) {
+#ifdef OCTAVE_SPLIT
+    if (key>=26 && key<=98) pitch=key;
+#else
     if (key>=57 && key<=81) pitch=key;
+#endif
     int note=pitch+tone[TRANSPOSE]-57;
     unsigned base=pitches[note];
     lfo+=4294967u*(tone[RATE]+1);
@@ -14,7 +18,7 @@ static unsigned synth_pitch(int key) {
     int offset=tone[FINE]+50+vibrato;
     /* Select a band that stays below Nyquist even at maximum bend. */
     unsigned band=note<=25 ? 0 : note<=37 ? 3 : 6;
-    oscillator=tone[WAVE]<2 ? sine : waves[band+tone[WAVE]-2];
+    oscillator=tone[WAVE]<2 || note>48 ? sine : waves[band+tone[WAVE]-2];
     return base+(((int)(base>>10)*cents[offset])>>5);
 }
 

@@ -8,15 +8,38 @@ struct SynthTrial: View {
     @State private var tables = ""
     @State private var message = ""
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Label("Ocarina Synth", systemImage: "waveform").font(.title2.bold())
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                HeroWordmark()
+                    .accessibilityLabel("Ocarina Hero")
                 Spacer()
-                Text("RAM trial 3").foregroundStyle(.secondary)
-            }
-            if let panel = SoundPanel(synth: synth) {
+                if synth.storage == 10 {
+                    HStack(spacing: 20) {
+                        usbSwitch("USB MIDI", 0, "Send notes. Sound editing stays connected.")
+                        usbSwitch("USB Audio", 1, "Send the synth to USB. The speaker stays on.")
+                    }.toggleStyle(.switch).controlSize(.small)
+                } else if synth.storage == 8 || synth.storage == 9 {
+                    Picker("Playing mode", selection: Binding(get: { synth.split }, set: { synth.setSplit($0) })) {
+                        Text("Mirrored").tag(false)
+                        Text("Octave Split").tag(true)
+                    }.pickerStyle(.segmented).labelsHidden().frame(width: 236)
+                    .help("Free play only. Octave Split lowers the five left pads by one octave.")
+                }
+                Spacer()
+                Circle().fill(connection == .midi ? Color.green : Color.secondary).frame(width: 8,height: 8)
+                Text(connection == .midi ? "NSX-261" : connection.rawValue)
+                PortHelp()
+            }.frame(height: 52).padding(.horizontal,22)
+            Divider()
+            if [8, 9, 10].contains(synth.storage), let panel = SoundPanel(synth: synth) {
                 panel.disabled(synth.saving)
             } else {
+                VStack(alignment:.leading,spacing:16) {
+                #if USB_TRIAL
+                Text("USB Outputs").font(.title.bold())
+                #else
+                Text("Octave Split").font(.title.bold())
+                #endif
                 Text("Hold PLAY while connecting USB, then release it. The trial lasts until you unplug.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
@@ -31,10 +54,13 @@ struct SynthTrial: View {
                             .buttonStyle(.borderedProminent)
                     }
                 }.disabled(busy)
-                Text(synth.status.isEmpty ? (message.isEmpty ? connection.rawValue : message) : synth.status)
+                Text(!synth.values.isEmpty ? "Installed firmware detected. Reconnect holding PLAY for the RAM trial." : synth.status.isEmpty ? (message.isEmpty ? connection.rawValue : message) : synth.status)
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }.padding(28)
             }
-        }.padding(24).frame(width: 900, height: 680)
+        }.frame(width: 900)
+        .background(LinearGradient(colors: [Color(white: 0.14),Color(white: 0.085)],startPoint:.top,endPoint:.bottom))
+        .tint(studioGold).preferredColorScheme(.dark)
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { result in
             if let url = try? result.get() { run("prepare",url.path) }
         }
@@ -51,6 +77,13 @@ struct SynthTrial: View {
             }
         }
         .onDisappear { synth.close() }
+    }
+
+    private func usbSwitch(_ title: String, _ index: Int, _ hint: String) -> some View {
+        Toggle(title, isOn: Binding(
+            get: { synth.usbMask & (1 << index) != 0 },
+            set: { synth.setOutput(index, enabled: $0) }
+        )).help(hint).accessibilityHint(hint)
     }
 
     private func run(_ action: String, _ input: String) {
