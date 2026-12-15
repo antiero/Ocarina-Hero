@@ -10,7 +10,7 @@ from engine import ROOT, HERE, LOADER, digest, prepare, ARTIFACTS, USB_PROFILE
 
 MAC_ZIP = "d615530a86d509acff5030d73dd4310e54f2f766953b712ef9492d2bbc51d6e0"
 if USB_PROFILE:
-    MAC_ZIP = "e7f5060a53078cfdf01a201d5e36f549c61dc34d133d04213a7730b9d23bf19f"
+    MAC_ZIP = "01f73f8226bf5e6fe839f4d4c7e1ab8c8fbb81a77e16c6487b9fe587fa4a3b1b"
 FILES = (*ARTIFACTS, "isd/uc03loader.bin", "Jieli-LICENSE.txt")
 
 

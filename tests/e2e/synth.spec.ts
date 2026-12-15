@@ -64,38 +64,44 @@ test('RAM synth reads, edits and resets over SysEx', async ({ page }) => {
 	await expect(fine).toHaveValue('100');
 });
 
-test('Free Play thumb pads show the mode acknowledged by firmware', async ({ page }) => {
-	await page.addInitScript(() => {
-		const name = 'Ocarina USB-MIDI';
-		const input = {
-			name, state: 'connected', open: async () => {},
-			onmidimessage: null as null | ((event: { data: number[] }) => void)
-		};
-		let mode = 0;
-		let extended = false;
-		const output = {
-			name, state: 'connected',
-			send(data: number[]) {
-				const [, , , , , command, index, value] = data;
-				if (command === 0 && index === 0) extended = value === 2;
-				else if (command === 10 && index === 0 && value >= 0 && value <= 3) mode = value;
-				else return;
-				input.onmidimessage?.({ data: [
-					240,125,79,72,3,3,100,8,0,4,4,0,6,100,4,0,12,50,
-					10,extended ? 99 : 3,...(extended ? [mode] : []),247
-				] });
-			}
-		};
-		Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => ({
-			inputs: new Map([['in',input]]), outputs: new Map([['out',output]])
-		}) });
+for (const supportsPatches of [false, true]) {
+	test(`Free Play thumb modes on firmware ${supportsPatches ? 'with' : 'without'} Patch Selector`, async ({ page }) => {
+		await page.addInitScript((supportsPatches) => {
+			const name = 'Ocarina USB-MIDI';
+			const input = {
+				name, state: 'connected', open: async () => {},
+				onmidimessage: null as null | ((event: { data: number[] }) => void)
+			};
+			let mode = 0;
+			let extended = false;
+			const output = {
+				name, state: 'connected',
+				send(data: number[]) {
+					const [, , , , , command, index, value] = data;
+					if (command === 0 && index === 0 && value >= 0 && value <= (supportsPatches ? 3 : 2))
+						extended = value >= 2;
+					else if (command === 10 && index === 0 && value >= 0 && value <= (supportsPatches ? 4 : 3)) mode = value;
+					else return;
+					input.onmidimessage?.({ data: [
+						240,125,79,72,3,3,100,8,0,4,4,0,6,100,4,0,12,50,
+						10,extended ? 99 : 3,...(extended ? [mode | (supportsPatches ? 8 : 0)] : []),247
+					] });
+				}
+			};
+			Object.defineProperty(navigator, 'requestMIDIAccess', { value: async () => ({
+				inputs: new Map([['in',input]]), outputs: new Map([['out',output]])
+			}) });
+		}, supportsPatches);
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'Connect synth' }).click();
+		const pads = page.getByRole('combobox', { name: 'Thumb pads' });
+		await expect(pads).toHaveValue('0');
+		const modes = ['Pitch Shift', 'Extra L/R', 'Octave Shift', 'Disabled'];
+		if (supportsPatches) modes.push('Patch Selector');
+		await expect(pads.locator('option')).toHaveCount(modes.length);
+		for (const [value, label] of modes.entries()) {
+			await pads.selectOption({ label });
+			await expect(pads).toHaveValue(String(value));
+		}
 	});
-	await page.goto('/settings');
-	await page.getByRole('button', { name: 'Connect synth' }).click();
-	const pads = page.getByRole('combobox', { name: 'Thumb pads' });
-	await expect(pads).toHaveValue('0');
-	for (const [value, label] of ['Pitch Shift', 'Extra L/R', 'Octave Shift', 'Disabled'].entries()) {
-		await pads.selectOption({ label });
-		await expect(pads).toHaveValue(String(value));
-	}
-});
+}

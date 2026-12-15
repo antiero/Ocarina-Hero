@@ -29,6 +29,15 @@ Attack, decay and release run from 1 to 1024 ms in powers of two. Try Glass bell
 - **Vibrato** runs at 1–10 Hz with up to 50 cents of depth. Set depth to zero to check tuning.
 - **Transpose** spans one octave either way. **Fine tune** spans ±50 cents. Both change local audio while outgoing MIDI retains the played note. The nominal reference is A4 at 440 Hz.
 
+## Patch Selector
+
+On supported firmware, choose **Patch Selector** under **Thumb pads**. In Zelda Free Play,
+tap the left thumb pad for the previous patch or the right thumb pad for the next.
+The order is Ocarina, Glass Bell, Flute, Soft Bass, Arcade and Reed, with wraparound.
+From a custom sound, the right thumb starts at Ocarina and the left starts at Reed.
+The pads work with the app closed. Use **Save to Ocarina** to keep the mode and
+current sound across power cycles on firmware with preset storage.
+
 ## Octave Split
 
 On USB Synth firmware that exposes **Octave Split**, it starts on and lowers the five left-hand note pads by an octave in Zelda Free Play. USB MIDI, the speaker and headphones play the same shifted notes. The right-hand pads keep their usual octave. Turn Octave Split off and choose **Save to Ocarina** to start in mirrored mode.

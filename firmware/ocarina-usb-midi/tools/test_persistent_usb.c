@@ -100,6 +100,13 @@ int main(void) {
     preset_startup();
     assert(thumb_mode==THUMBS_DISABLED && usb_outputs==0);
 
+    command(10,0,PATCH_SELECTOR);
+    command(2,0,0);
+    select_factory_patch(THUMB_UP,0);
+    save_octave_split(1 | (PATCH_SELECTOR<<1));
+    preset_startup();
+    assert(thumb_mode==PATCH_SELECTOR && same_sound(tone,factory_patches[1]));
+
     command(0,0,1);
     fresh();
     synth_state(reply);

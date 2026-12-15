@@ -1,4 +1,4 @@
-# Ocarina Hero 0.4.3 · local Qt preview
+# Ocarina Hero 0.4.4 · local Qt preview
 
 **USB audio is experimental and off by default.** Sustained tones can flutter. See [issue #14](https://github.com/antiero/Ocarina-Hero/issues/14). This package contains
 source and verified firmware templates, not a Windows executable.

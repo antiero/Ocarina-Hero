@@ -1,7 +1,7 @@
 #pragma once
 /* OHs2 byte 5 holds the disabled outputs under the existing CRC. Old
  * records have zero there, so MIDI remains enabled on upgrade.
- * Byte 7 holds thumb mode in bits 2–3 and split in bits 0–1 (0 legacy, 1 on, 2 off).
+ * Byte 7 holds thumb mode in bits 2–4 and split in bits 0–1 (0 legacy, 1 on, 2 off).
  * Sound and USB saves share a page but
  * commit only the requested settings. */
 static unsigned char saved_outputs;

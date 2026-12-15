@@ -184,11 +184,11 @@ struct SoundPanel: View {
                     Picker("Thumb pads", selection: Binding(
                         get: { synth.thumbMode ?? 0 }, set: { synth.setThumbMode($0) }
                     )) {
-                        ForEach(Synth.thumbModes.indices, id: \.self) { mode in
+                        ForEach(synth.availableThumbModes, id: \.self) { mode in
                             Text(Synth.thumbModes[mode]).tag(mode)
                         }
                     }.fixedSize()
-                        .help("Choose what the two thumb pads do in Free Play.")
+                        .help("In Patch Selector, left steps back and right steps forward through factory patches.")
                 }
                 SoundGraph(values:values)
                 controls

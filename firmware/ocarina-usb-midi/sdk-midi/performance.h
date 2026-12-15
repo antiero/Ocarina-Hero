@@ -69,6 +69,7 @@ static void manual_touch(Performance *p, u16 mask, int play) {
 #ifdef OCTAVE_SPLIT
     if (!full) {
         shift_free_octave(mask,p->previous_touch);
+        select_factory_patch(mask,p->previous_touch);
         if (thumb_mode!=PITCH_SHIFT) chord=0;
     }
 #endif

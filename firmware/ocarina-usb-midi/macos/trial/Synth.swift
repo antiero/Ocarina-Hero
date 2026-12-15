@@ -44,11 +44,15 @@ final class Synth {
         send(7, index, enabled ? 1 : 0)
     }
 
-    static let thumbModes = ["Pitch Shift", "Extra L/R", "Octave Shift", "Disabled"]
+    static let thumbModes = ["Pitch Shift", "Extra L/R", "Octave Shift", "Disabled", "Patch Selector"]
+    var supportsPatchSelector = false
+    var availableThumbModes: Range<Int> {
+        0..<(Self.thumbModes.count - (supportsPatchSelector ? 0 : 1))
+    }
     var thumbMode: Int?
 
     func setThumbMode(_ mode: Int) {
-        guard thumbMode != nil, !saving, Self.thumbModes.indices.contains(mode) else { return }
+        guard thumbMode != nil, !saving, availableThumbModes.contains(mode) else { return }
         send(10, 0, mode)
     }
 
@@ -101,6 +105,7 @@ final class Synth {
         usbDirty = false
         persistentUSB = false
         thumbMode = nil
+        supportsPatchSelector = false
         hasOctaveSplit = false
         octaveSplit = false
         saving = false
@@ -139,6 +144,7 @@ final class Synth {
         // Earlier firmware answers the first query and ignores the extension.
         send(0, 0, 1)
         send(0, 0, 2)
+        send(0, 0, 3)
     }
 
     func send(_ command: UInt8, _ index: Int = 0, _ value: Int = 0) {
@@ -179,7 +185,9 @@ final class Synth {
             if byte == 247 {
                 defer { bytes = [] }
                 guard (20...21).contains(bytes.count), bytes.prefix(6).elementsEqual([240,125,79,72,3,3]) else { continue }
-                let mode = bytes.count == 21 ? Int(bytes[20]) : nil
+                let thumbDetail = bytes.count == 21 ? Int(bytes[20]) : nil
+                if let thumbDetail, thumbDetail >= 16 { continue }
+                let mode = thumbDetail.map { $0 & 7 }
                 if let mode, !Self.thumbModes.indices.contains(mode) { continue }
                 let next = bytes[6..<18].map(Int.init)
                 let code = Int(bytes[18]), detail = Int(bytes[19])
@@ -195,6 +203,7 @@ final class Synth {
                 timeout?.cancel()
                 persistentUSB = persistent
                 thumbMode = mode
+                supportsPatchSelector = (thumbDetail ?? 0) & 8 != 0
                 hasOctaveSplit = splitSupported
                 octaveSplit = splitSupported && detail & 64 != 0
                 usbDirty = persistent && code >= 64

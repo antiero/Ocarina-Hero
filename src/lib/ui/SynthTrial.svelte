@@ -8,7 +8,8 @@
 	let storage = $state(0);
 	let remaining = $state(0);
 	let supportsSplit = $state(false);
-	const thumbModes = ['Pitch Shift', 'Extra L/R', 'Octave Shift', 'Disabled'];
+	const thumbModes = ['Pitch Shift', 'Extra L/R', 'Octave Shift', 'Disabled', 'Patch Selector'];
+	let supportsPatchSelector = $state(false);
 	let thumbMode = $state<number | null>(null);
 	let split = $state(false);
 	let saving = $state(false);
@@ -28,6 +29,7 @@
 		input = output = undefined;
 		values = [];
 		thumbMode = null;
+		supportsPatchSelector = false;
 		saving = false;
 		storage = 0;
 		busy = false;
@@ -66,7 +68,9 @@
 			input.onmidimessage = (event) => {
 				const data = Array.from(event.data ?? []);
 				if ((data.length !== 21 && data.length !== 22) || data.at(-1) !== 247 || ![...header,3].every((v,i) => data[i] === v)) return;
-				const mode = data.length === 22 ? data[20] : null;
+				const thumbDetail = data.length === 22 ? data[20] : null;
+				if (thumbDetail !== null && thumbDetail >= 16) return;
+				const mode = thumbDetail === null ? null : thumbDetail & 7;
 				if (mode !== null && mode >= thumbModes.length) return;
 				const next = data.slice(6,18);
 				const code = data[18];
@@ -78,6 +82,7 @@
 					detail > (code === 10 ? 3 : persistent ? 16 : 15)) return;
 				storage = nextStorage;
 				thumbMode = mode;
+				supportsPatchSelector = ((thumbDetail ?? 0) & 8) !== 0;
 				remaining = code === 10 ? 0 : detail;
 				supportsSplit = hasSplit || code === 8 || code === 9;
 				split = code === 9 || (hasSplit && (data[19] & 64) !== 0);
@@ -93,6 +98,7 @@
 			send(0,0,0);
 			send(0,0,1);
 			send(0,0,2);
+			send(0,0,3);
 		} catch {
 			disconnect('Allow MIDI and SysEx access, then try again.');
 		}
@@ -102,14 +108,14 @@
 {#if values.length}
 	<fieldset disabled={saving}>
 		{#if thumbMode !== null}
-			<label title="Choose what the two thumb pads do in Free Play.">
+			<label title="In Patch Selector, left steps back and right steps forward through factory patches.">
 				Thumb pads
 				<select value={thumbMode} onchange={(event) => {
 					const mode = Number(event.currentTarget.value);
 					event.currentTarget.value = String(thumbMode);
 					send(10,0,mode);
 				}}>
-					{#each thumbModes as label, mode (label)}
+					{#each thumbModes.slice(0, supportsPatchSelector ? undefined : -1) as label, mode (label)}
 						<option value={mode}>{label}</option>
 					{/each}
 				</select>

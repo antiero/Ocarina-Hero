@@ -59,5 +59,8 @@ Thumb pad firmware accepts command `0A` with payload `00 mode`. Mode values
 After the compatibility queries, send command `00` with payload `00 02`.
 Supporting firmware appends the live thumb mode after the existing detail
 byte in reply `03`. Command `0A` also enables that reply for the session.
+Send query `00 03` after `00 02` to detect Patch Selector. Supporting firmware
+sets bit 3 of the mode byte and accepts mode `04`. The low three bits carry
+the live mode. Patch changes from the pads send an updated sound reply.
 For Save to Ocarina, the expected settings byte is `split | (mode << 1)`.
 Saving USB outputs preserves the previously saved thumb mode.

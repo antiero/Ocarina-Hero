@@ -74,12 +74,35 @@ int main(void) {
         assert(lookup_zelda(thumbs | left_d)==50);
         assert(lookup_zelda(thumbs | right_d)==62);
     }
-    command(10,4);
+    command(10,PATCH_SELECTOR+1);
     assert(!reply_pending && thumb_mode==THUMBS_DISABLED);
     unsigned char extended[32];
     assert(synth_state(extended)==32);
     assert(extended[24]==4 && extended[27]==THUMBS_DISABLED &&
            extended[28]==5 && extended[29]==247);
+    command(0,3);
+    assert(synth_state(extended)==32 && extended[27]==(8 | THUMBS_DISABLED));
+    command(10,PATCH_SELECTOR);
+    assert(synth_state(extended)==32 && extended[27]==(8 | PATCH_SELECTOR));
+    command(2,0);
+    enum { PATCH_COUNT=sizeof(factory_patches)/sizeof(factory_patches[0]) };
+    for (unsigned i=1;i<=PATCH_COUNT;i++) {
+        reply_pending=0;
+        select_factory_patch(THUMB_UP,0);
+        assert(reply_pending && same_sound(tone,factory_patches[i%PATCH_COUNT]));
+        reply_pending=0;
+        select_factory_patch(THUMB_UP,THUMB_UP);
+        select_factory_patch(THUMBS_ONLY_MASK,0);
+        select_factory_patch(THUMB_DOWN,THUMBS_ONLY_MASK);
+        assert(!reply_pending && same_sound(tone,factory_patches[i%PATCH_COUNT]));
+        assert(lookup_zelda(THUMB_UP | right_d)==62 && lookup_zelda(THUMB_DOWN)==-1);
+    }
+    select_factory_patch(THUMB_DOWN,0);
+    assert(same_sound(tone,factory_patches[PATCH_COUNT-1]));
+    tone[LEVEL]=1;
+    select_factory_patch(THUMB_UP,0);
+    assert(same_sound(tone,factory_patches[0]));
+
     command(0,0);
     for(int key=26;key<=98;key++) for(int shift=0;shift<=24;shift++) {
         tone[TRANSPOSE]=shift;

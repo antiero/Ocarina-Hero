@@ -13,7 +13,7 @@
 #define DEFAULT_OCTAVE_SPLIT 0
 #endif
 static unsigned char octave_split=DEFAULT_OCTAVE_SPLIT;
-enum { PITCH_SHIFT, EXTRA_LR, OCTAVE_SHIFT, THUMBS_DISABLED };
+enum { PITCH_SHIFT, EXTRA_LR, OCTAVE_SHIFT, THUMBS_DISABLED, PATCH_SELECTOR };
 static unsigned char thumb_mode=PITCH_SHIFT;
 static int free_octave;
 

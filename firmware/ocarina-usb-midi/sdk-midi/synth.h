@@ -9,7 +9,21 @@ static const unsigned char limits[PARAMS]={100,100,100,10,10,4,10,100,9,50,24,10
 #include "preset_store.h"
 static int reply_pending;
 #ifdef OCTAVE_SPLIT
-static unsigned char report_thumb_mode;
+static unsigned char report_thumb_mode, report_patch_support;
+
+static void select_factory_patch(u16 mask, u16 previous) {
+    unsigned thumbs=mask & THUMBS_ONLY_MASK;
+    if (thumb_mode!=PATCH_SELECTOR || !thumbs ||
+        (previous & thumbs) || thumbs==THUMBS_ONLY_MASK) return;
+
+    enum { COUNT=sizeof(factory_patches)/sizeof(factory_patches[0]) };
+    unsigned index=0;
+    while (index<COUNT && !same_sound(tone,factory_patches[index])) index++;
+    if (thumbs==THUMB_UP) index=index>=COUNT-1 ? 0 : index+1;
+    else index=index==0 || index==COUNT ? COUNT-1 : index-1;
+    for (unsigned i=0;i<PARAMS;i++) tone[i]=factory_patches[index][i];
+    reply_pending=1;
+}
 #endif
 #if defined(OCTAVE_SPLIT) && defined(USB_CAPTURE)
 static unsigned char report_octave_split;
@@ -68,7 +82,7 @@ static void synth_event(const unsigned char *e) {
 #endif
 #ifdef OCTAVE_SPLIT
     if (command==10) {
-        if (e[0]!=7 || e[1]!=0 || e[2]>THUMBS_DISABLED || e[3]!=247) return;
+        if (e[0]!=7 || e[1]!=0 || e[2]>PATCH_SELECTOR || e[3]!=247) return;
         if (thumb_mode!=e[2]) free_octave=0;
         thumb_mode=e[2];
         report_thumb_mode=1;
@@ -116,7 +130,8 @@ static void synth_event(const unsigned char *e) {
             tone[key]=e[2];
         } else {
 #ifdef OCTAVE_SPLIT
-            if (command==0 && e[1]==0 && e[2]==2) {
+            if (command==0 && e[1]==0 && e[2]<=3) report_patch_support=e[2]==3;
+            if (command==0 && e[1]==0 && (e[2]==2 || e[2]==3)) {
                 report_thumb_mode=1;
 #ifdef USB_CAPTURE
                 report_octave_split=1;
@@ -165,7 +180,7 @@ static unsigned synth_state(unsigned char *out) {
 #ifdef OCTAVE_SPLIT
     if (report_thumb_mode) {
         out[24]=4;
-        out[27]=thumb_mode;
+        out[27]=thumb_mode | (report_patch_support ? 8 : 0);
         out[28]=5;
         out[29]=247;
         out[30]=out[31]=0;

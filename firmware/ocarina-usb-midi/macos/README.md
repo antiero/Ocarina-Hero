@@ -1,5 +1,7 @@
 # Ocarina Hero for Mac
 
+**0.4.4 Patch Selector preview.** Choose **Patch Selector** under **Synth → Thumb pads** to cycle through the six factory sounds in Zelda Free Play. [Patch Selector controls](../guides/synth.md#patch-selector)
+
 **0.4.3 Startup Chime preview.** The Ocarina plays a short chime at startup through its speaker, using the physical volume control.
 
 **Thumb pads.** Choose Pitch Shift, Extra L/R, Octave Shift or Disabled under **Synth → Thumb pads** for Zelda Free Play. **Save to Ocarina** stores the mode for startup. [Thumb pad controls](../guides/synth.md#thumb-pads)
@@ -64,7 +66,7 @@ For the current USB Synth preview, build and notarize from this directory.
 
 ```sh
 ./build-usb-preview.sh
-OCARINA_PERSISTENT_USB=1 ./notarize.sh build/Ocarina-Hero-0.4.3-preview-macOS-arm64.zip
+OCARINA_PERSISTENT_USB=1 ./notarize.sh build/Ocarina-Hero-0.4.4-preview-macOS-arm64.zip
 ```
 
 
