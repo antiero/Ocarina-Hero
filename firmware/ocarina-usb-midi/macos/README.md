@@ -1,5 +1,7 @@
 # Ocarina Hero for Mac
 
+**0.4.2 Thumb Pads preview.** Choose Pitch Shift, Extra L/R, Octave Shift or Disabled under **Synth → Thumb pads** for Zelda Free Play. **Save to Ocarina** stores the mode for startup. [Thumb pad controls](../guides/synth.md#thumb-pads)
+
 **0.4.1 Octave Split preview.** The [Mac release](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.1) starts in Octave Split. In Zelda Free Play, the five left-hand note pads play an octave lower on USB MIDI, the speaker and headphones. Turn off **Octave Split** in **Synth** and choose **Save to Ocarina** to start in mirrored mode.
 
 **0.4.0 USB Synth preview.** The [Mac app and Windows Qt source kit](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.0) support experimental USB audio. MIDI starts enabled. Open **USB**, enable **USB Audio**, then choose **Save USB** to keep the setting on the Ocarina. Select **Ocarina USB-MIDI** as a 32 kHz mono recording input. The speaker and headphones remain independent. Use the 0.4.0 firmware installer to obtain these defaults. [Settings and limitations](https://github.com/antiero/Ocarina-Hero/blob/mac-v0.4.0/firmware/ocarina-usb-midi/guides/usb-persistence.md)
@@ -55,6 +57,14 @@ Tested SDK revision was `86e63460d9254c6a07bc3782d48f48b54d9ef76f`. The script r
 ## Direct distribution
 
 The default build uses an ad hoc signature for local testing. For a Developer ID build, set `OCARINA_SIGN_ID` to a Developer ID Application identity and run `./build-preview.sh`. The helper, embedded libraries and app must use the same team. Set `NOTARY_PROFILE` to a notarytool Keychain profile, then run `./notarize.sh` to upload the signed preview to Apple. It staples the ticket, checks Gatekeeper and runs the tests against the extracted release ZIP. Publish only the versioned ZIP, never the intermediate preview archive.
+
+For the current USB Synth preview, build and notarize from this directory.
+
+```sh
+./build-usb-preview.sh
+OCARINA_PERSISTENT_USB=1 ./notarize.sh build/Ocarina-Hero-0.4.2-preview-macOS-arm64.zip
+```
+
 
 Review redistribution rights for the SDK components and song content, the privileged helper and signed hardware operation before public distribution. The Mac app is independent of HORI and Nintendo.
 

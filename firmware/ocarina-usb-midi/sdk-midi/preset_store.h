@@ -27,7 +27,7 @@ static int valid_record(unsigned slot) {
     const unsigned char *p=page_buffer;
     if (p[0]!='O'||p[1]!='H'||p[2]!='s'||p[3]!='2'||p[4]!=slot+1||
 #ifdef PERSISTENT_USB
-        p[5]>3||p[6]>1||p[7]>2||
+        p[5]>3||p[6]>1||p[7]>14||(p[7]>2 && ((p[7]&3)==0 || (p[7]&3)==3))||
 #else
         p[5]||p[6]||p[7]||
 #endif
@@ -64,7 +64,7 @@ static int same_sound(const unsigned char *a,const unsigned char *b) {
 }
 
 #ifdef PERSISTENT_USB
-static unsigned char saved_split;
+static unsigned char saved_split, saved_thumb_mode;
 #endif
 
 static unsigned storage_state(void) {
@@ -72,7 +72,7 @@ static unsigned storage_state(void) {
     if (store_locked) return 0;
     if (same_sound(tone,saved_tone)
 #ifdef PERSISTENT_USB
-        && octave_split==saved_split
+        && octave_split==saved_split && thumb_mode==saved_thumb_mode
 #endif
     ) return 1;
     return next_page<16 ? 2 : 4;

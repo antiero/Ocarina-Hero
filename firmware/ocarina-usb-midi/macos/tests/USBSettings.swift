@@ -9,9 +9,9 @@ struct Patch {
 @main struct USBSettingsTest {
     @MainActor static func main() {
         let model = Synth()
-        func reply(_ code: UInt8, _ slots: UInt8) {
+        func reply(_ code: UInt8, _ slots: UInt8, _ mode: UInt8? = nil) {
             model.receive([240,125,79,72,3,3,100,8,0,4,4,0,6,100,4,0,12,50])
-            model.receive([code,slots,247])
+            model.receive([code,slots] + (mode.map { [$0] } ?? []) + [247])
         }
         reply(10,2)
         precondition(model.usbMask == 2 && !model.canSaveUSB && !model.persistentUSB)
@@ -27,7 +27,14 @@ struct Patch {
         precondition(model.supportsSplit && !model.split && model.remaining == 15)
         reply(10,98)
         precondition(model.supportsSplit && model.split && model.usbMask == 2 && model.remaining == 0)
+        for mode in UInt8(0)...3 {
+            reply(10,98,mode)
+            precondition(model.thumbMode == Int(mode) && model.split && model.usbMask == 2)
+        }
+        reply(10,98,4)
+        precondition(model.thumbMode == 3)
         reply(65,0)
+        precondition(model.thumbMode == nil)
         precondition(!model.canSaveUSB && model.usbLabel == "Storage full")
         reply(69,0)
         precondition(!model.canSaveUSB && model.usbLabel == "Save unverified")

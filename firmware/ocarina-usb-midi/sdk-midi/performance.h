@@ -6,6 +6,7 @@ typedef struct {
     enum Mode mode;
     int tap, telemetry, last_state, timing;
     int manual, pending, stable, shortcut;
+    u16 previous_touch;
     Player player;
 } Performance;
 
@@ -63,11 +64,17 @@ static void configure(Performance *p) {
 }
 
 static void manual_touch(Performance *p, u16 mask, int play) {
+    int full=p->mode==CHROMATIC;
     int chord=play && mask==THUMBS_ONLY_MASK;
+#ifdef OCTAVE_SPLIT
+    if (!full) {
+        shift_free_octave(mask,p->previous_touch);
+        if (thumb_mode!=PITCH_SHIFT) chord=0;
+    }
+#endif
     if (chord && !p->shortcut) p->tap = !p->tap;
     p->shortcut = chord;
-    int full=p->mode==CHROMATIC;
-    int has=full ? mask!=0 : (mask & ZELDA_NOTE_MASK)!=0;
+    int has=full ? mask!=0 : (mask & free_note_pads())!=0;
     if (chord || !((play && (full || has)) || (p->tap && has))) {
         p->manual = p->pending = -1;
         return;
@@ -117,6 +124,7 @@ static void perform(void) {
                 state=mask | (play<<12);
                 if (p.mode==SONG) song_touch(&p.player, mask, play, frames);
                 else manual_touch(&p, mask, play);
+                p.previous_touch=mask;
             } else if (++failures>=5) {
                 stop_song(&p.player);
                 p.manual=-1;
@@ -156,9 +164,9 @@ static void perform(void) {
             }
 #ifdef SYNTH_TRIAL
         } else if (reply_pending) {
-            u8 pkt[28];
-            synth_state(pkt);
-            usb_g_bulk_write(0,1,pkt,28);
+            u8 pkt[32];
+            unsigned size=synth_state(pkt);
+            usb_g_bulk_write(0,1,pkt,size);
             reply_pending=0;
 #endif
         } else if (p.telemetry && state>=0 && state!=p.last_state) {

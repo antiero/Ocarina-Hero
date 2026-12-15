@@ -44,7 +44,7 @@ static void set(unsigned mask) {
 }
 static void save(void) { command(9,usb_outputs,16-next_page); }
 static void save_octave_split(unsigned expected) {
-    unsigned char msg[28];
+    unsigned char msg[32];
     synth_state(msg);
     msg[7]=5;
     msg[24]=6;
@@ -88,6 +88,19 @@ int main(void) {
     save_octave_split(1);
     preset_startup();
     assert(octave_split && lookup_zelda(left)==50 && lookup_zelda(right)==62);
+    command(10,0,THUMBS_DISABLED);
+    assert(storage_state()==2 && saved_thumb_mode==PITCH_SHIFT);
+    save_octave_split(1);
+    assert(storage_state()==2);
+    save_octave_split(1 | (THUMBS_DISABLED<<1));
+    preset_startup();
+    assert(thumb_mode==THUMBS_DISABLED && storage_state()==1);
+    command(10,0,OCTAVE_SHIFT);
+    set(0); save();
+    preset_startup();
+    assert(thumb_mode==THUMBS_DISABLED && usb_outputs==0);
+
+    command(0,0,1);
     fresh();
     synth_state(reply);
     assert(reply[25]==41 && reply[26]==112);

@@ -44,6 +44,14 @@ final class Synth {
         send(7, index, enabled ? 1 : 0)
     }
 
+    static let thumbModes = ["Pitch Shift", "Extra L/R", "Octave Shift", "Disabled"]
+    var thumbMode: Int?
+
+    func setThumbMode(_ mode: Int) {
+        guard thumbMode != nil, !saving, Self.thumbModes.indices.contains(mode) else { return }
+        send(10, 0, mode)
+    }
+
     var hasOctaveSplit = false
     var octaveSplit = false
     var supportsSplit: Bool { hasOctaveSplit || storage == 8 || storage == 9 }
@@ -69,7 +77,7 @@ final class Synth {
         guard !saving, storage == 2, values.count == 12 else { return }
         saving = true
         var payload = [UInt8(5)] + values.map(UInt8.init)
-        if persistentUSB && hasOctaveSplit { payload.append(split ? 1 : 0) }
+        if persistentUSB && hasOctaveSplit { payload.append(UInt8((split ? 1 : 0) + 2 * (thumbMode ?? 0))) }
         transmit(payload)
     }
 
@@ -92,6 +100,7 @@ final class Synth {
         usbMask = 3
         usbDirty = false
         persistentUSB = false
+        thumbMode = nil
         hasOctaveSplit = false
         octaveSplit = false
         saving = false
@@ -129,6 +138,7 @@ final class Synth {
         send(0)
         // Earlier firmware answers the first query and ignores the extension.
         send(0, 0, 1)
+        send(0, 0, 2)
     }
 
     func send(_ command: UInt8, _ index: Int = 0, _ value: Int = 0) {
@@ -168,7 +178,9 @@ final class Synth {
             if bytes.isEmpty { continue }
             if byte == 247 {
                 defer { bytes = [] }
-                guard bytes.count == 20, bytes.prefix(6).elementsEqual([240,125,79,72,3,3]) else { continue }
+                guard (20...21).contains(bytes.count), bytes.prefix(6).elementsEqual([240,125,79,72,3,3]) else { continue }
+                let mode = bytes.count == 21 ? Int(bytes[20]) : nil
+                if let mode, !Self.thumbModes.indices.contains(mode) { continue }
                 let next = bytes[6..<18].map(Int.init)
                 let code = Int(bytes[18]), detail = Int(bytes[19])
                 let persistent = (32...95).contains(code)
@@ -182,6 +194,7 @@ final class Synth {
                 guard zip(next, Self.limits).allSatisfy({ $0 <= $1 }) else { continue }
                 timeout?.cancel()
                 persistentUSB = persistent
+                thumbMode = mode
                 hasOctaveSplit = splitSupported
                 octaveSplit = splitSupported && detail & 64 != 0
                 usbDirty = persistent && code >= 64
@@ -191,7 +204,7 @@ final class Synth {
                 saving = false
                 values = next
                 status = ""
-            } else if byte < 128 && bytes.count < 20 {
+            } else if byte < 128 && bytes.count < 21 {
                 bytes.append(byte)
             } else {
                 bytes = []

@@ -53,3 +53,11 @@ For **Save to Ocarina**, append the expected split state to the twelve sound
 values in command 5. Persistent firmware verifies the whole live sound and
 split before saving. The RAM preview reports the live split but disables device
 writes. Saving USB outputs preserves the previously saved split.
+
+Thumb pad firmware accepts command `0A` with payload `00 mode`. Mode values
+`00` through `03` select Pitch Shift, Extra L/R, Octave Shift and Disabled.
+After the compatibility queries, send command `00` with payload `00 02`.
+Supporting firmware appends the live thumb mode after the existing detail
+byte in reply `03`. Command `0A` also enables that reply for the session.
+For Save to Ocarina, the expected settings byte is `split | (mode << 1)`.
+Saving USB outputs preserves the previously saved thumb mode.

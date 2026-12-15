@@ -180,6 +180,16 @@ struct SoundPanel: View {
         VStack(spacing: 0) {
             VStack(spacing: 18) {
                 factory
+                if synth.thumbMode != nil {
+                    Picker("Thumb pads", selection: Binding(
+                        get: { synth.thumbMode ?? 0 }, set: { synth.setThumbMode($0) }
+                    )) {
+                        ForEach(Synth.thumbModes.indices, id: \.self) { mode in
+                            Text(Synth.thumbModes[mode]).tag(mode)
+                        }
+                    }.fixedSize()
+                        .help("Choose what the two thumb pads do in Free Play.")
+                }
                 SoundGraph(values:values)
                 controls
             }.padding(.horizontal,22).padding(.vertical,18)

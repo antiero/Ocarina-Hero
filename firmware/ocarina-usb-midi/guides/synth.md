@@ -33,6 +33,19 @@ Attack, decay and release run from 1 to 1024 ms in powers of two. Try Glass bell
 
 On USB Synth firmware that exposes **Octave Split**, it starts on and lowers the five left-hand note pads by an octave in Zelda Free Play. USB MIDI, the speaker and headphones play the same shifted notes. The right-hand pads keep their usual octave. Turn Octave Split off and choose **Save to Ocarina** to start in mirrored mode.
 
+## Thumb pads
+
+**Thumb pads** applies in Zelda Free Play on firmware that exposes the control.
+
+| Setting | Left thumb | Right thumb |
+| --- | --- | --- |
+| Pitch Shift | Lower a held note one semitone | Raise a held note one semitone |
+| Extra L/R | Play bass D (D3) | Play bass F (F3) |
+| Octave Shift | Step down one octave | Step up one octave |
+| Disabled | Inactive | Inactive |
+
+Octave Shift moves both hands and stops at two octaves from the starting tuning in either direction. Each pad press steps once. The octave offset starts at zero after power-up or when switching thumb pad modes. **Save to Ocarina** stores the selected mode on firmware with preset storage. RAM trials keep it until unplugged.
+
 ## Keep your sound
 
 **Save preset** on the Mac or the browser’s local save keeps a named copy in that editor. Export JSON and import it in the other editor to transfer a sound. Matching names replace a local copy. Export any presets from the separate trial app before switching.

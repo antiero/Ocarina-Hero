@@ -49,6 +49,7 @@ if (process.argv[4] === '--synth') {
     writeFileSync(target, [
         'static const short waves[9][256]={'+waves+'};',
         'static const short cents[201]={'+list(201,i=>Math.round(32768*(2**((i-100)/1200)-1)))+'};',
-        'static const unsigned pitches[49]={'+list(49,i=>Math.round(2**32*440*2**((i-24)/12)/32000))+'};',''
+        'static const unsigned pitch_table[97]={'+list(97,i=>Math.round(2**32*440*2**((i-55)/12)/32000))+'};',
+        '#define pitches (pitch_table+31)',''
     ].join('\n'), {flag:'a'});
 }

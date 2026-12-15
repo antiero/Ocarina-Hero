@@ -1,11 +1,15 @@
 #!/bin/bash
 # Run after a clean Developer ID build and the packaged tests.
 set -euo pipefail
+zip_path="${1:-}"
+if [[ -n "$zip_path" && "$zip_path" != /* ]]; then
+    zip_path="$PWD/$zip_path"
+fi
 cd "$(dirname "$0")"
 : "${NOTARY_PROFILE:?Set NOTARY_PROFILE to your notarytool Keychain profile}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-zip="$PWD/build/Ocarina Hero Preview.zip"
+zip="${zip_path:-$PWD/build/Ocarina Hero Preview.zip}"
 ditto -x -k "$zip" "$tmp"
 app="$tmp/Ocarina Hero.app"
 codesign --verify --deep --strict "$app"

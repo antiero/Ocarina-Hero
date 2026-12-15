@@ -158,8 +158,6 @@ static int read_touch_mask(u16 *out_mask) {
     return 1;
 }
 
-#define ZELDA_NOTE_MASK 0x0F6Fu /* All 10 top pads (excluding lt=bit7, rt=bit4) */
-#define THUMBS_ONLY_MASK 0x0090u /* lt (bit7) + rt (bit4) with all 10 top pads open */
 
 typedef struct { u16 mask; u8 midi; } Fingering;
 static const Fingering HORI_FINGERINGS[] = {

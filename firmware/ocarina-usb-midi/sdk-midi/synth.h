@@ -8,6 +8,9 @@ static unsigned char tone[PARAMS]=INITIAL;
 static const unsigned char limits[PARAMS]={100,100,100,10,10,4,10,100,9,50,24,100};
 #include "preset_store.h"
 static int reply_pending;
+#ifdef OCTAVE_SPLIT
+static unsigned char report_thumb_mode;
+#endif
 #if defined(OCTAVE_SPLIT) && defined(USB_CAPTURE)
 static unsigned char report_octave_split;
 #endif
@@ -64,6 +67,14 @@ static void synth_event(const unsigned char *e) {
 #endif
 #endif
 #ifdef OCTAVE_SPLIT
+    if (command==10) {
+        if (e[0]!=7 || e[1]!=0 || e[2]>THUMBS_DISABLED || e[3]!=247) return;
+        if (thumb_mode!=e[2]) free_octave=0;
+        thumb_mode=e[2];
+        report_thumb_mode=1;
+        reply_pending=1;
+        return;
+    }
     if (command==6) {
         if (e[0]!=7 || e[1]!=0 || e[2]>1 || e[3]!=247) return;
         octave_split=e[2];
@@ -84,14 +95,18 @@ static void synth_event(const unsigned char *e) {
         if (state!=6) return;
 #ifdef PERSISTENT_USB
         if (command==5 && e[0]==6 && e[2]==247) {
-            if (e[1]==octave_split && same_sound(tone,pending)) save_sound();
+            if (e[1]==(octave_split | (thumb_mode<<1)) && same_sound(tone,pending)) save_sound();
             reply_pending=1;
             return;
         }
 #endif
         if (e[0]!=5 || e[1]!=247) return;
         if (command==5) {
-            if (same_sound(tone,pending)) save_sound();
+            if (same_sound(tone,pending)
+#ifdef PERSISTENT_USB
+                && thumb_mode==saved_thumb_mode
+#endif
+            ) save_sound();
         } else for (unsigned i=0;i<PARAMS;i++) tone[i]=pending[i];
     } else {
         if (e[0]!=7 || e[3]!=247 || command>2) return;
@@ -100,9 +115,21 @@ static void synth_event(const unsigned char *e) {
             if (key>=PARAMS || e[2]>limits[key]) return;
             tone[key]=e[2];
         } else {
+#ifdef OCTAVE_SPLIT
+            if (command==0 && e[1]==0 && e[2]==2) {
+                report_thumb_mode=1;
+#ifdef USB_CAPTURE
+                report_octave_split=1;
+#endif
+            } else
+#endif
 #if defined(OCTAVE_SPLIT) && defined(USB_CAPTURE)
-            if (command==0 && e[1]==0 && e[2]<=1)
+            if (command==0 && e[1]==0 && e[2]<=1) {
                 report_octave_split=e[2];
+                report_thumb_mode=0;
+            } else
+#elif defined(OCTAVE_SPLIT)
+            if (command==0 && e[1]==0 && e[2]==0) report_thumb_mode=0;
             else
 #endif
             if (e[1] || e[2]) return;
@@ -112,7 +139,7 @@ static void synth_event(const unsigned char *e) {
     reply_pending=1;
 }
 
-static void synth_state(unsigned char *out) {
+static unsigned synth_state(unsigned char *out) {
     unsigned char data[28]={4,240,125,'O',4,'H',3,3,4,0,0,0,4,0,0,0,4,0,0,0,4,0,0,0,7,0,0,247};
 #ifdef PERSISTENT_USB
     data[25]=32+(usb_outputs<<3)+storage_state()+(usb_outputs!=saved_outputs ? 32 : 0);
@@ -135,6 +162,17 @@ static void synth_state(unsigned char *out) {
     for (unsigned i=0;i<28;i++) out[i]=data[i];
     for (unsigned i=0;i<4;i++)
         for (unsigned j=0;j<3;j++) out[9+i*4+j]=tone[i*3+j];
+#ifdef OCTAVE_SPLIT
+    if (report_thumb_mode) {
+        out[24]=4;
+        out[27]=thumb_mode;
+        out[28]=5;
+        out[29]=247;
+        out[30]=out[31]=0;
+        return 32;
+    }
+#endif
+    return 28;
 }
 
 #include "synth_voice.h"
