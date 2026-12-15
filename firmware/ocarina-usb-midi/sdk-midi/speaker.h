@@ -3,6 +3,9 @@
 #endif
 #define REG(a) (*(volatile u32 *)(a))
 static volatile u32 ring[256] __attribute__((aligned(16)));
+#ifdef USB_CAPTURE
+#include "startup_chime.h"
+#endif
 static void settle(u32 ms){
     while(ms--){wdt_clear();delay(10000);}
 }
@@ -54,6 +57,9 @@ static int amplitude, sounding = -1;
 
 static void speaker_note(int note) {
     if (sounding == note) return;
+#ifdef USB_CAPTURE
+    if (note >= 0) startup_chime_cancel();
+#endif
     sounding = note;
     if (note >= 57 && note <= 81) increment = steps[note - 57];
 }
@@ -98,6 +104,10 @@ static void speaker_fill(void) {
 #endif
         ring[(w+i)&255] = ((u32)v & 65535u) | ((u32)v << 16);
     }
+#ifdef USB_CAPTURE
+    /* The cue shares the analogue volume path and bypasses USB capture. */
+    startup_chime_fill(w, frames >> 5);
+#endif
     JL_AUDIO->DAC_SWN = 32;
     frames += 32;
 }
