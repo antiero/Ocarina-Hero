@@ -93,3 +93,36 @@ test('stage mode sends program, fires once-trigger, stops note on switch, and hi
 	await page.setViewportSize({ width: 600, height: 800 });
 	await expect(page.locator('[data-setlist]')).toBeHidden();
 });
+
+test('stage master volume supports keyboard adjustment and persists across pages', async ({ page }) => {
+	await page.goto('/stage');
+	const song = page.getByRole('heading', { level: 1 });
+	await expect(song).toBeVisible();
+	const title = await song.textContent();
+
+	const speaker = page.getByRole('button', { name: 'Master volume' });
+	const slider = page.getByRole('slider', { name: 'Master volume' });
+	await expect(slider).toBeHidden();
+	await speaker.press('Enter');
+	await expect(slider).toHaveValue('80');
+	await page.keyboard.press('Tab');
+	await expect(slider).toBeFocused();
+	await slider.press('ArrowRight');
+	await expect(song).toHaveText(title);
+	await slider.press('Home');
+	await expect(slider).toHaveValue('0');
+	await slider.press('ArrowUp');
+	await expect(slider).toHaveValue('5');
+	await slider.press('Escape');
+	await expect(slider).toBeHidden();
+
+	await page.reload();
+	await speaker.click();
+	await expect(slider).toHaveValue('5');
+	await song.click();
+	await expect(slider).toBeHidden();
+
+	await page.goto('/play');
+	await expect(speaker).toHaveCount(0);
+	await expect(page.getByRole('slider', { name: 'Volume', exact: true })).toHaveValue('0.05');
+});

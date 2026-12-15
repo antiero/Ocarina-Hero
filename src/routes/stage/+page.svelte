@@ -135,7 +135,7 @@
 	});
 
 	function onKeyDown(e: KeyboardEvent) {
-		if (editingSong) return;
+		if (editingSong || (e.target instanceof HTMLInputElement && e.target.type === 'range')) return;
 		if (e.key === 'ArrowRight') {
 			e.preventDefault();
 			activateSong(currentIndex + 1);
@@ -358,6 +358,8 @@
 
 	.status-line {
 		display: flex;
+		flex-wrap: wrap;
+		padding-inline-end: 8rem;
 		align-items: center;
 		gap: 0.6rem;
 	}

@@ -1,0 +1,3 @@
+- Remember the app needs a Chromium-based desktop browser with WebHID and Web MIDI support.
+- Run unit tests with `npm test`.
+- Run end-to-end tests with `npm run e2e`, which builds and starts its own preview server.

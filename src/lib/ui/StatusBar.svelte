@@ -1,8 +1,15 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { session } from '#lib/session.svelte.ts';
 
 	let midiNote = $state(false);
+	let volumePopover: HTMLDivElement | undefined = $state();
+	const showVolume = $derived(page.route.id !== '/play' && page.route.id !== '/settings');
+	const volumePercent = $derived(Math.round(session.settings.volume * 100));
+
+	afterNavigate(() => volumePopover?.hidePopover());
 
 	const hidTitle = $derived(
 		session.hid === 'connected'
@@ -71,6 +78,43 @@
 		</svg>
 	</button>
 
+	{#if showVolume}
+		<button
+			type="button"
+			class="icon-btn volume-btn"
+			title="Master volume"
+			aria-label="Master volume"
+			popovertarget="master-volume"
+			onclick={() => (midiNote = false)}
+		>
+			<svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+				<path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" />
+				{#if session.settings.volume === 0}
+					<path d="m16 10 4 4m0-4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+				{:else}
+					<path d="M15.5 9a4.2 4.2 0 0 1 0 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+					{#if session.settings.volume > 0.5}
+						<path d="M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+					{/if}
+				{/if}
+			</svg>
+		</button>
+
+		<div id="master-volume" class="volume-popover" popover="auto" bind:this={volumePopover}>
+			<input
+				type="range"
+				min="0"
+				max="100"
+				step="5"
+				value={volumePercent}
+				aria-label="Master volume"
+				aria-orientation="vertical"
+				aria-valuetext={`${volumePercent}%`}
+				oninput={(e) => session.update({ volume: e.currentTarget.valueAsNumber / 100 })}
+			/>
+		</div>
+	{/if}
+
 	{#if midiNote}
 		<div class="midi-popover" role="status">
 			{#if session.midi === 'unsupported'}
@@ -120,6 +164,37 @@
 	.icon-btn:hover {
 		transform: scale(1.08);
 		border-color: rgba(233, 196, 106, 0.7);
+	}
+
+	.volume-btn {
+		color: var(--gold-bright);
+	}
+
+	.status-bar:has(.volume-popover:popover-open) .volume-btn {
+		border-color: var(--gold-bright);
+	}
+
+	.volume-popover {
+		inset: 3.75rem 1.15rem auto auto;
+		margin: 0;
+		box-sizing: border-box;
+		width: 2.35rem;
+		padding: 0.65rem 0;
+		border-radius: 999px;
+		border: 1px solid rgba(233, 196, 106, 0.45);
+		background: rgba(18, 12, 5, 0.96);
+		box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+	}
+
+	.volume-popover input {
+		display: block;
+		writing-mode: vertical-lr;
+		direction: rtl;
+		inline-size: 7rem;
+		block-size: 100%;
+		margin: 0;
+		accent-color: var(--gold-bright);
+		cursor: pointer;
 	}
 
 	.hid-connected {
