@@ -1,6 +1,8 @@
 # Ocarina Hero for Mac
 
-**0.4.2 Thumb Pads preview.** Choose Pitch Shift, Extra L/R, Octave Shift or Disabled under **Synth → Thumb pads** for Zelda Free Play. **Save to Ocarina** stores the mode for startup. [Thumb pad controls](../guides/synth.md#thumb-pads)
+**0.4.3 Startup Chime preview.** The Ocarina plays a short chime at startup through its speaker, using the physical volume control.
+
+**Thumb pads.** Choose Pitch Shift, Extra L/R, Octave Shift or Disabled under **Synth → Thumb pads** for Zelda Free Play. **Save to Ocarina** stores the mode for startup. [Thumb pad controls](../guides/synth.md#thumb-pads)
 
 **0.4.1 Octave Split preview.** The [Mac release](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.1) starts in Octave Split. In Zelda Free Play, the five left-hand note pads play an octave lower on USB MIDI, the speaker and headphones. Turn off **Octave Split** in **Synth** and choose **Save to Ocarina** to start in mirrored mode.
 
@@ -62,7 +64,7 @@ For the current USB Synth preview, build and notarize from this directory.
 
 ```sh
 ./build-usb-preview.sh
-OCARINA_PERSISTENT_USB=1 ./notarize.sh build/Ocarina-Hero-0.4.2-preview-macOS-arm64.zip
+OCARINA_PERSISTENT_USB=1 ./notarize.sh build/Ocarina-Hero-0.4.3-preview-macOS-arm64.zip
 ```
 
 

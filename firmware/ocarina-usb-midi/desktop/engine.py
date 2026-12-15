@@ -35,7 +35,8 @@ def operation(data, targets):
     prefix = data[START:END]
     if prefix == targets["install"]:
         mode = "restore"
-    elif USB_PROFILE and digest(prefix) in (synth_layout.SONG_023, synth_layout.SYNTH_030, synth_layout.USB_PREVIOUS, synth_layout.USB_REVISED, synth_layout.USB_RELEASE_040, synth_layout.USB_SPLIT_PREVIEW):
+    elif USB_PROFILE:
+        # The shared installer validates the current prefix and upgrade path.
         mode = "install"
     elif not USB_PROFILE and digest(prefix) == PREVIOUS_SONG:
         mode = "restore"

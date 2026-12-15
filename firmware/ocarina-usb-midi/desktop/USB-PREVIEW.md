@@ -1,8 +1,9 @@
-# Ocarina Hero 0.4.0 · local Qt preview
+# Ocarina Hero 0.4.3 · local Qt preview
 
 **USB audio is experimental and off by default.** Sustained tones can flutter. See [issue #14](https://github.com/antiero/Ocarina-Hero/issues/14). This package contains
 source and verified firmware templates, not a Windows executable.
 No original updater, private backup, key or complete firmware is included.
+The firmware plays a speaker chime at startup using the Ocarina’s physical volume control.
 
 The USB profile uses the same RAM trial and five-sector permanent
 firmware as the Mac preview. It recognises HORI 0.77, Song Mode 0.2.3,
@@ -36,8 +37,7 @@ Remove-Item Env:QT_QPA_PLATFORM
 ```
 
 In a maintainer checkout omit OCARINA_RESOURCES and use the Mac
-build's usb-resources folder or run prep.py with --release and the
-pinned local Mac 0.4.0 preview ZIP. Set OCARINA_PERSISTENT_USB=1
+build's usb-resources folder. Set OCARINA_PERSISTENT_USB=1
 throughout preparation, tests and packaging. Historical upgrade tests
 use private local builds and skip in this source kit. Run the packaged
 self-test with the updater path and test on a Windows host before release.
