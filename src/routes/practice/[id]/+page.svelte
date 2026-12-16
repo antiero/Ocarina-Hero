@@ -203,6 +203,7 @@
 		align-items: center;
 		justify-content: space-between;
 		padding: 2rem 1.5rem 2.5rem;
+		padding-top: max(2rem, var(--status-bar-clearance));
 		box-sizing: border-box;
 		gap: 1.5rem;
 	}

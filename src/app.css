@@ -20,6 +20,18 @@
 	--font-body: 'Cormorant Garamond';
 }
 
+/* Room for the fixed StatusBar (top 0.9rem + 2.35rem buttons) on narrow screens,
+   where it would otherwise sit on top of a centred page title. */
+:root {
+	--status-bar-clearance: 0px;
+}
+
+@media (max-width: 600px) {
+	:root {
+		--status-bar-clearance: 4rem;
+	}
+}
+
 html,
 body {
 	margin: 0;

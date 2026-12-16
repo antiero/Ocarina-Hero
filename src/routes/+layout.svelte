@@ -147,11 +147,18 @@
 		color: var(--gold-bright);
 	}
 
+	/* Once the credit wraps it is too tall to float over the page, so it follows the content. */
 	@media (max-width: 900px) {
 		.site-footer {
+			position: static;
+			transform: none;
+			display: flex;
+			box-sizing: border-box;
+			width: 92vw;
+			margin: 0 auto;
+			padding: 0.5rem 0 1rem;
 			white-space: normal;
 			text-align: center;
-			width: 92vw;
 			justify-content: center;
 		}
 	}

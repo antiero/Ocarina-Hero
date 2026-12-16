@@ -97,6 +97,7 @@
 		justify-content: center;
 		gap: 2.25rem;
 		padding: 2rem 1.5rem 4rem;
+		padding-top: max(2rem, var(--status-bar-clearance));
 		box-sizing: border-box;
 	}
 
