@@ -1,18 +1,20 @@
 # HORI Electric Ocarina of Time (`NSX-261`) — Custom USB-MIDI Firmware
 
+**Latest: [Ocarina Hero 0.4.5](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.5) with the 0.4.4 Patch Selector firmware.** The 0.4.5 Mac app and Qt source kit install the same firmware as 0.4.4.
+
 **0.4.4 Patch Selector preview.** Use the thumb pads to cycle through the six factory sounds in Zelda Free Play. [Patch Selector controls](guides/synth.md#patch-selector)
 
 **0.4.1 Octave Split preview.** The [Mac release](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.1) starts in Octave Split. In Zelda Free Play, the five left-hand note pads play an octave lower on USB MIDI, the speaker and headphones. Turn off **Octave Split** in **Synth** and choose **Save to Ocarina** to start in mirrored mode.
 
-**0.4.0 USB Synth preview.** The [Mac app and Windows Qt source kit](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.0) support experimental USB audio. MIDI starts enabled. Open **USB**, enable **USB Audio**, then choose **Save USB** to keep the setting on the Ocarina. Select **Ocarina USB-MIDI** as a 32 kHz mono recording input. The speaker and headphones remain independent. Use the 0.4.0 firmware installer to obtain these defaults. [Settings and limitations](https://github.com/antiero/Ocarina-Hero/blob/mac-v0.4.0/firmware/ocarina-usb-midi/guides/usb-persistence.md)
+**0.4.0 USB Synth preview.** The [Mac app and Windows Qt source kit](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.0) support experimental USB audio. MIDI starts enabled. Open **USB**, enable **USB Audio**, then choose **Save USB** to keep the setting on the Ocarina. Select **Ocarina USB-MIDI** as a 32 kHz mono recording input. The speaker and headphones remain independent. Install the current firmware to get these defaults. [Settings and limitations](guides/usb-persistence.md)
 
 Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, choose **Ocarina USB-MIDI** as the track input. No browser or batteries are needed for this setup.
 
-**[Ocarina Synth 0.3.0](guides/synth.md)** · Mac preview with live SysEx editing, a preset library, Studio view and an interactive ADSR display. Ocarina Hero 0.3.1 for Mac uses the same Synth 0.3.0 firmware. Windows and Linux builds retain the 0.2.3 firmware.
+**[Ocarina Synth](guides/synth.md)** · Live SysEx editing with rotary controls, a preset library, Studio view and an interactive ADSR display in the Ocarina Hero 0.4.5 Mac preview. Qt builds from this repository without the USB profile still install the legacy 0.2.3 firmware.
 
 > **Before you install**
 >
-> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview 0.3.1](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.1) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.
+> This is an unofficial source build tested on one NSX-261. It replaces HORI’s normal USB gamepad interface with MIDI. The [Mac preview 0.4.5](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.5) is available. The [Windows Qt app](guides/windows.md) can be built from public downloads. [Check what you need](guides/install.md) before changing the device.
 
 | What you want to do | Guide |
 | --- | --- |
@@ -21,7 +23,7 @@ Play the built-in speaker and send MIDI notes over one USB-C cable. In a DAW, ch
 | Build the Windows or Linux preview | [Qt desktop guide](desktop/README.md#build-from-source) |
 | Try the native Mac preview | [Ocarina Hero for Apple silicon](macos/README.md) |
 | Back up and try the new firmware until unplugged | [Mac setup and temporary test](guides/mac.md) |
-| Install Synth 0.3.0 or restore 0.77 on Apple silicon | [Mac installation and restore](macos/README.md#experimental-permanent-installation-and-restore) |
+| Install the USB Synth Preview or restore 0.77 on Apple silicon | [Mac installation and restore](macos/README.md#experimental-permanent-installation-and-restore) |
 | Use the older Windows vendor kit | [Legacy vendor instructions](guides/windows-vendor-kit.md) |
 | Check the result or return to HORI firmware | [First play and recovery](guides/recovery.md) |
 
