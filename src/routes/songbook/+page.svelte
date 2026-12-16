@@ -51,6 +51,7 @@
 		max-width: 68rem;
 		margin: 0 auto;
 		padding: 2rem 1.5rem 3.5rem;
+		padding-top: max(2rem, var(--status-bar-clearance));
 		box-sizing: border-box;
 	}
 
