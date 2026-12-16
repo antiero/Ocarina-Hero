@@ -1,5 +1,7 @@
 # Ocarina Hero for Mac
 
+**Latest: [Ocarina Hero 0.4.5](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.5) with the 0.4.4 Patch Selector firmware.**
+
 **0.4.4 Patch Selector preview.** Choose **Patch Selector** under **Synth → Thumb pads** to cycle through the six factory sounds in Zelda Free Play. [Patch Selector controls](../guides/synth.md#patch-selector)
 
 ## Synth controls
@@ -20,13 +22,13 @@ Drag a knob up or right to increase its value, or use the arrow keys when it has
 
 **0.4.1 Octave Split preview.** The [Mac release](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.1) starts in Octave Split. In Zelda Free Play, the five left-hand note pads play an octave lower on USB MIDI, the speaker and headphones. Turn off **Octave Split** in **Synth** and choose **Save to Ocarina** to start in mirrored mode.
 
-**0.4.0 USB Synth preview.** The [Mac app and Windows Qt source kit](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.0) support experimental USB audio. MIDI starts enabled. Open **USB**, enable **USB Audio**, then choose **Save USB** to keep the setting on the Ocarina. Select **Ocarina USB-MIDI** as a 32 kHz mono recording input. The speaker and headphones remain independent. Use the 0.4.0 firmware installer to obtain these defaults. [Settings and limitations](https://github.com/antiero/Ocarina-Hero/blob/mac-v0.4.0/firmware/ocarina-usb-midi/guides/usb-persistence.md)
+**0.4.0 USB Synth preview.** The [Mac app and Windows Qt source kit](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.0) support experimental USB audio. MIDI starts enabled. Open **USB**, enable **USB Audio**, then choose **Save USB** to keep the setting on the Ocarina. Select **Ocarina USB-MIDI** as a 32 kHz mono recording input. The speaker and headphones remain independent. Install the current firmware to get these defaults. [Settings and limitations](../guides/usb-persistence.md)
 
-Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try the [synth engine](../guides/synth.md) over USB. **Try Synth 0.3.0** lasts until unplugged. **Install Synth 0.3.0** and **Restore HORI 0.77** change flash memory permanently.
+Experimental preview for Apple silicon Macs running macOS 14 or later and the HORI NSX-261. You can back up the instrument and try the [synth engine](../guides/synth.md) over USB. **Try USB Synth** lasts until unplugged. **Install USB Synth Preview** and **Restore HORI 0.77** change flash memory permanently.
 
-[Download Ocarina Hero 0.3.1 for Mac](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.3.1/Ocarina-Hero-0.3.1-macOS-arm64.zip) · [Synth controls and presets](../guides/synth.md)
+[Download Ocarina Hero 0.4.5 for Mac](https://github.com/antiero/Ocarina-Hero/releases/download/mac-v0.4.5/Ocarina-Hero-0.4.5-preview-macOS-arm64.zip) · [Synth controls and presets](../guides/synth.md)
 
-**Upgrading from Ocarina MIDI 0.3.0?** Quit the old app and open Ocarina Hero 0.3.1. The bundle identifier, local presets and backup folder are unchanged. Your DAW still sees **Ocarina USB-MIDI**. If Synth 0.3.0 is already installed, skip the firmware steps. This update only changes the app.
+**Upgrading from an earlier Ocarina Hero?** Quit the old app and open Ocarina Hero 0.4.5. If the 0.4.4 Patch Selector firmware is already installed, skip the firmware steps. This update only changes the app. Otherwise, **Install USB Synth Preview** upgrades HORI 0.77, Song Mode 0.2.3, Synth 0.3.0 and earlier USB Synth previews. Your DAW still sees **Ocarina USB-MIDI**. The 0.4.5 preview is ad hoc signed and unnotarized.
 
 After reconnecting, the app reads the instrument again. Save a local preset before unplugging to keep live edits. Device saving requires an existing compatible preset record and is unavailable on fresh installations.
 
@@ -36,7 +38,7 @@ After reconnecting, the app reads the instrument again. Save a local preset befo
 2. Download the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/). Use **Choose updater** to select `NSX-261 update_V077.exe`. The app checks the file locally and reads the pad map and audio filter without running the EXE. Choose it again each time you launch the app.
 3. Remove the batteries, disconnect headphones and use a USB-C data cable. Switch power on. Hold the **PLAY button on the mouthpiece** while connecting, release it and keep the pads clear. Keep the USB device on the Mac if a VM asks.
 4. Choose **Back up**. Allow USB access and approve the macOS administrator prompt. Keep the cable connected until the two reads match. Use **Show in Finder** to locate the private backup in `~/Library/Application Support/Ocarina MIDI/Backups`. It contains whatever is installed now.
-5. Unplug for two seconds and repeat step 3. Choose **Try Synth 0.3.0** and approve the prompt. Select the **ocarina** for free play or the **music note** for songs. Hold one pad and press PLAY, then release both. Other pads won’t interrupt the song. Press PLAY again to stop.
+5. Unplug for two seconds and repeat step 3. Choose **Try USB Synth** and approve the prompt. Select the **ocarina** for free play or the **music note** for songs. Hold one pad and press PLAY, then release both. Other pads won’t interrupt the song. Press PLAY again to stop.
 
 If update mode times out, unplug and repeat step 3. If the app rejects the updater, check the model and version. Renaming a different file won't work.
 
@@ -49,7 +51,7 @@ On one NSX-261, the five-sector upgrade from 0.2.3 to Synth 0.3.0 passed full fl
 **Earlier Song Mode tests.** On one NSX-261, the Mac app installed Song Mode over official 0.77, verified the full flash, and booted with working MIDI and speaker playback. After the Mac restore, the same instrument reconnected as HORI ocarina with a USB HID interface. Other devices and interrupted-write recovery remain untested. Keep the [Windows recovery procedure](../guides/recovery.md) available. A failed write can leave the instrument unable to start. This preview supports only the verified NSX-261 0.77 layout and its matching Mac installation. Older Windows vendor-kit installations have a different partition map. Use HORI’s Windows updater to return those to 0.77 first.
 
 1. Follow steps 1–4 above. The app also recognises the latest backup on launch if it is less than 30 minutes old. The backup must match the current device exactly.
-2. Reconnect holding PLAY, release it and choose **Install Synth 0.3.0** for a stock or 0.2.3 device or **Restore HORI 0.77** for a Mac installation. Check the confirmation carefully.
+2. Reconnect holding PLAY, release it and choose **Install USB Synth Preview** for a stock, Song Mode 0.2.3, Synth 0.3.0 or earlier preview device or **Restore HORI 0.77** for a Mac installation. Check the confirmation carefully.
 3. Keep the Mac awake, plugged into power and connected directly to the ocarina. Approve the administrator prompt. Do not quit, unplug or close the lid during the operation.
 4. Wait for flash verification. Reconnect normally without PLAY. Check MIDI and speaker playback after installation, or the original HORI gamepad after restore. If a write fails, keep the backup and follow the recovery guide. Do not retry blindly.
 

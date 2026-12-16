@@ -16,7 +16,7 @@ Use the guide for your computer. The hardware tests used one NSX-261 running HOR
 | Platform | How to start |
 | --- | --- |
 | Windows 11 | [Build and use Ocarina Hero for Windows](windows.md). The Qt app handles backup, trial, installation and restore without a separate vendor kit. |
-| Apple silicon, macOS 14 or later | [Download the signed Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.3.1) and follow the [Mac app guide](../macos/README.md). |
+| Apple silicon, macOS 14 or later | [Download the 0.4.5 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.5) and follow the [Mac app guide](../macos/README.md). |
 | Linux | [Build the Qt preview](../desktop/README.md#linux-build). Startup was tested on x86-64 and ARM64. Physical USB operations remain untested. |
 
 Both desktop apps read the [official HORI 0.77 updater](https://stores.horiusa.com/nsx-261/firmware/) locally. Select it in the app and keep it for future restores.
@@ -47,9 +47,9 @@ Keep fingers off the touch pads during startup. If the computer offers to initia
 
 Keep backups and generated firmware images private.
 
-## Updating to Synth 0.3.0 on Mac
+## Updating to the latest firmware on Mac
 
-Use the [Mac app](../macos/README.md) to back up 0.2.3 and upgrade directly. The Qt installer still targets 0.2.3. Use the Mac app for restoring a 0.3.0 installation. See the [synth guide](synth.md) for preset storage limits.
+Use the [Mac app](../macos/README.md) to back up and upgrade directly to the 0.4.4 Patch Selector firmware from HORI 0.77, Song Mode 0.2.3, Synth 0.3.0 or an earlier USB Synth preview. The 0.4.5 Qt source kit installs the same firmware. A Qt build without the USB profile still targets 0.2.3. See the [synth guide](synth.md) for preset storage limits.
 
 ## Updating from 0.2.1
 

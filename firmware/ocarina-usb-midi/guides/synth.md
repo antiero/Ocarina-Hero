@@ -1,10 +1,10 @@
 # Ocarina Synth
 
-The [0.4.1 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.1) brings the sound editor and firmware tools together in **Ocarina Hero**. The synth runs on the NSX-261 and shapes the built-in speaker and headphone signal. Normal USB MIDI notes still go to your DAW. The 0.2.3 download and Qt installer provide Song Mode without the synth editor.
+The [0.4.5 Mac preview](https://github.com/antiero/Ocarina-Hero/releases/tag/mac-v0.4.5) brings the sound editor and firmware tools together in **Ocarina Hero**. The synth runs on the NSX-261 and shapes the built-in speaker and headphone signal. Normal USB MIDI notes still go to your DAW. The 0.2.3 download and Qt installer provide Song Mode without the synth editor.
 
 ## Play a sound
 
-1. Follow the [Mac setup guide](../macos/README.md) to try Synth 0.3.0 in RAM or install it. A temporary trial ends when you disconnect USB.
+1. Follow the [Mac setup guide](../macos/README.md) to try the synth in RAM or install it. A temporary trial ends when you disconnect USB.
 2. Open **Synth** on the Mac. The editor reads the current sound over MIDI. To edit in Ocarina Hero instead, open **Settings → Ocarina synth → Connect synth** in a browser supporting Web MIDI and allow SysEx. Use one editor at a time.
 3. Choose Ocarina, Glass bell, Flute, Soft bass, Arcade or Reed. Select **Studio** on the Mac to see all twelve controls together. **Library** brings back the preset list.
 4. Hold a note while changing the tone. Release and play again to hear changes to the start of the note. **Reset sound** restores the default live tone.
